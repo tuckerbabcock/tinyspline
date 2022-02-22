@@ -10,6 +10,11 @@ if (CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
     set(MAIN_PROJECT ON)
 endif()
 
+if (POLICY CMP0077)
+    # Allow CMake 3.13+ to override options when using FetchContent / add_subdirectory.
+    cmake_policy(SET CMP0077 NEW)
+endif ()
+
 option(TINYSPLINE_BUILD_EXAMPLES "Build TinySpline examples." ${MAIN_PROJECT})
 option(TINYSPLINE_BUILD_TESTS "Build TinySpline tests." ${MAIN_PROJECT})
 option(TINYSPLINE_BUILD_DOCS "Build TinySpline documentation." ${MAIN_PROJECT})
