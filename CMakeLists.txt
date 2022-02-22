@@ -4,9 +4,9 @@ project(tinyspline)
 # Turn on folders
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
-option(TINYSPLINE_BUILD_EXAMPLES "Build TinySpline examples." OFF)
-option(TINYSPLINE_BUILD_TESTS "Build TinySpline tests." OFF)
-option(TINYSPLINE_BUILD_DOCS "Build TinySpline documentation." OFF)
+option(TINYSPLINE_BUILD_EXAMPLES "Build TinySpline examples." ON)
+option(TINYSPLINE_BUILD_TESTS "Build TinySpline tests." ON)
+option(TINYSPLINE_BUILD_DOCS "Build TinySpline documentation." ON)
 
 if(NOT DEFINED TINYSPLINE_OUTPUT_DIRECTORY)
 	set(TINYSPLINE_OUTPUT_DIRECTORY
