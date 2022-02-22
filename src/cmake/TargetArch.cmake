@@ -77,9 +77,7 @@ set(archdetect_c_code "
 # will be treated as invalid architectures since they are no longer supported by Apple
 
 function(target_architecture output_var)
-   if(APPLE AND CMAKE_OSX_ARCHITECTURES)
-      # On OS X we use CMAKE_OSX_ARCHITECTURES *if* it was set
-      # First let's normalize the order of the values
+	file(WRITE "${TINYSPLINE_BINARY_DIR}/arch.c" "${archdetect_c_code}")
 
       # Note that it's not possible to compile PowerPC applications if you are using
       # the OS X SDK version 10.6 or later - you'll need 10.4/10.5 for that, so we
@@ -87,8 +85,22 @@ function(target_architecture output_var)
       # See this page for more information:
       # http://stackoverflow.com/questions/5333490/how-can-we-restore-ppc-ppc64-as-well-as-full-10-4-10-5-sdk-support-to-xcode-4
 
-      # Architecture defaults to i386 or ppc on OS X 10.5 and earlier, depending on the CPU type detected at runtime.
-      # On OS X 10.6+ the default is x86_64 if the CPU supports it, i386 otherwise.
+	# Detect the architecture in a rather creative way...
+	# This compiles a small C program which is a series of ifdefs that
+	# selects a particular #error preprocessor directive whose message
+	# string contains the target architecture. The program will always fail
+	# to compile (both because file is not a valid C program, and obviously
+	# because of the presence of the #error preprocessor directives... but
+	# by exploiting the preprocessor in this way, we can detect the correct
+	# target architecture even when cross-compiling, since the program
+	# itself never needs to be run (only the compiler/preprocessor)
+	try_run(
+		run_result_unused
+		compile_result_unused
+		"${TINYSPLINE_BINARY_DIR}"
+		"${TINYSPLINE_BINARY_DIR}/arch.c"
+		COMPILE_OUTPUT_VARIABLE ARCH
+	)
 
       foreach(osx_arch ${CMAKE_OSX_ARCHITECTURES})
          if("${osx_arch}" STREQUAL "ppc" AND ppc_support)

@@ -26,13 +26,19 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 #   Contact email address.
 #
 # TINYSPLINE_URL
-#   URL of the repository containing the source files.
+#   URL of homepage.
+#
+# TINYSPLINE_ISSUE_TRACKER
+#   URL of issue tracker.
+#
+# TINYSPLINE_REPOSITORY
+#   URL of repository.
 #
 # TINYSPLINE_LICENSE
 #   TinySpline's license.
 #
 # TINYSPLINE_VERSION
-#   The current version of TinySpline.
+#   Current version.
 #
 # TINYSPLINE_SUMMARY
 #   Short describtion.
@@ -56,6 +62,14 @@ set(TINYSPLINE_URL
 	"https://github.com/msteinbeck/tinyspline"
 	CACHE INTERNAL "")
 
+set(TINYSPLINE_ISSUE_TRACKER
+	"https://github.com/msteinbeck/tinyspline/issues"
+	CACHE INTERNAL "")
+
+set(TINYSPLINE_REPOSITORY
+	"https://github.com/msteinbeck/tinyspline.git"
+	CACHE INTERNAL "")
+
 set(TINYSPLINE_SCM
 	"scm:git:git://github.com/msteinbeck/tinyspline.git"
 	CACHE INTERNAL "")
@@ -73,7 +87,7 @@ set(TINYSPLINE_LICENSE_URL
 	CACHE INTERNAL "")
 
 set(TINYSPLINE_VERSION
-	"0.3.0"
+	"0.4.0"
 	CACHE INTERNAL "")
 
 set(TINYSPLINE_SUMMARY
@@ -81,7 +95,7 @@ set(TINYSPLINE_SUMMARY
 	CACHE INTERNAL "")
 
 set(TINYSPLINE_DESCRIPTION
-	"TinySpline is a small, yet powerful library for interpolating, transforming, and querying arbitrary NURBS, B-Splines, and Bézier curves. The library is implemented in ANSI C (C89) and provides a wrapper for C++ along with auto-generated bindings for C#, D, Go, Java, Lua, Octave, PHP, Python, R, and Ruby."
+	"TinySpline is a small, yet powerful library for interpolating, transforming, and querying arbitrary NURBS, B-Splines, and Bézier curves. The core of the library is written in ANSI C (C89) with a C++ wrapper for an object-oriented programming model. Based on the C++ wrapper, auto-generated bindings for C#, D, Go, Java, Javascript, Lua, Octave, PHP, Python, R, and Ruby are provided."
 	CACHE INTERNAL "")
 
 
@@ -111,6 +125,9 @@ set(TINYSPLINE_DESCRIPTION
 # TINYSPLINE_OUTPUT_DIRECTORY
 #   Output directory of build artifacts.
 #
+# TINYSPLINE_BINARY_DIR
+#   Parent directory of TINYSPLINE_OUTPUT_DIRECTORY.
+#
 # TINYSPLINE_<LANG>_SOURCE_DIRECTORY
 #   Location of the source code of binding <LANG>.
 #
@@ -120,7 +137,13 @@ set(TINYSPLINE_DESCRIPTION
 # TINYSPLINE_DLANG_INTERMEDIATE_FILE
 #   Full path of D intermediate file.
 ###############################################################################
-set(TINYSPLINE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib CACHE INTERNAL "")
+if(NOT DEFINED TINYSPLINE_OUTPUT_DIRECTORY)
+	set(TINYSPLINE_OUTPUT_DIRECTORY
+		"${CMAKE_CURRENT_BINARY_DIR}/lib" CACHE INTERNAL "")
+endif()
+
+get_filename_component(TINYSPLINE_BINARY_DIR
+	${TINYSPLINE_OUTPUT_DIRECTORY} DIRECTORY)
 
 # Generic no-config case (e.g. MinGW)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_BACKUP ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
@@ -231,22 +254,36 @@ set_directory_properties(PROPERTIES ADDITIONAL_MAKE_CLEAN_FILES
 
 
 ###############################################################################
-### Platform-related constants.
+### Host- and platform-related constants.
+#
+# TINYSPLINE_HOST_IS_WINDOWS
+#   True if host is Windows. False otherwise.
 #
 # TINYSPLINE_PLATFORM_NAME
 #   Name of target platform in lowercase. Supported values are: 'linux',
-#   'macosx', 'windows', and 'uwp' (Universal Windows Platform).
+#   'macosx', 'windows', 'uwp' (Universal Windows Platform), 'wasm'
+#   (webassembly), and 'undefined' (fallback).
 #
 # TINYSPLINE_PLATFORM_IS_WINDOWS
 #   True if target platform is Windows. False otherwise.
 #
 # TINYSPLINE_PLATFORM_ARCH
 #   Architecture of target platform. Supported values are: 'arm', 'arm64',
-#   'x86', 'x86_64', and 'ia64'.
+#   'x86', 'x86_64', 'ia64', 'any' (usually only with 'wasm'), and 'unknown'
+#   (fallback).
 #
 # TINYSPLINE_PLATFORM
 #   Platform (target) specific identifier, e.g. 'linux-x86_64'.
 ###############################################################################
+# Host
+if(${CMAKE_HOST_SYSTEM_NAME} STREQUAL "Windows")
+	set(TINYSPLINE_HOST_IS_WINDOWS True CACHE INTERNAL "")
+elseif(${CMAKE_HOST_SYSTEM_NAME} STREQUAL "WindowsStore")
+	set(TINYSPLINE_HOST_IS_WINDOWS True CACHE INTERNAL "")
+else()
+	set(TINYSPLINE_HOST_IS_WINDOWS False CACHE INTERNAL "")
+endif()
+# Platform
 if(${CMAKE_SYSTEM_NAME} STREQUAL "Linux")
 	set(TINYSPLINE_PLATFORM_NAME "linux" CACHE INTERNAL "")
 	set(TINYSPLINE_PLATFORM_IS_WINDOWS False CACHE INTERNAL "")
@@ -259,15 +296,21 @@ elseif(${CMAKE_SYSTEM_NAME} STREQUAL "Windows")
 elseif(${CMAKE_SYSTEM_NAME} STREQUAL "WindowsStore")
 	set(TINYSPLINE_PLATFORM_NAME "uwp" CACHE INTERNAL "")
 	set(TINYSPLINE_PLATFORM_IS_WINDOWS True CACHE INTERNAL "")
+elseif(${CMAKE_SYSTEM_NAME} STREQUAL "Emscripten")
+	set(TINYSPLINE_PLATFORM_NAME "wasm" CACHE INTERNAL "")
+	set(TINYSPLINE_PLATFORM_IS_WINDOWS False CACHE INTERNAL "")
 else()
-	message(FATAL_ERROR
-		"Unsupported target platform: ${CMAKE_SYSTEM_NAME}")
+	message(WARNING "Undefined platform name: ${CMAKE_SYSTEM_NAME}"
+		" -- Builds might be broken")
+	set(TINYSPLINE_PLATFORM_NAME "undefined" CACHE INTERNAL "")
+	set(TINYSPLINE_PLATFORM_IS_WINDOWS False CACHE INTERNAL "")
 endif()
 
 include(TargetArch)
 target_architecture(TINYSPLINE_PLATFORM_ARCH)
 if(${TINYSPLINE_PLATFORM_ARCH} STREQUAL "unknown")
-	message(FATAL_ERROR "Unknown target architecture")
+	message(WARNING "Unknown platform architecture"
+		" -- Builds might be broken")
 endif()
 
 set(TINYSPLINE_PLATFORM
@@ -285,15 +328,20 @@ set(TINYSPLINE_PLATFORM
 # TINYSPLINE_CXX_LIBRARY_OUTPUT_NAME
 #   Output name of the C++ library without prefix/postfix.
 #
+# TINYSPLINE_JS_LIBRARY_OUTPUT_NAME
+#   Output name of the JavaScript library without prefix/postfix.
+#
 # TINYSPLINE_<LANG>_CMAKE_TARGET
 #   CMake build target of binding <LANG>.
 ###############################################################################
 set(TINYSPLINE_C_LIBRARY_OUTPUT_NAME "tinyspline")
 set(TINYSPLINE_CXX_LIBRARY_OUTPUT_NAME "tinysplinecxx")
+set(TINYSPLINE_JS_LIBRARY_OUTPUT_NAME "tinyspline")
 set(TINYSPLINE_CSHARP_CMAKE_TARGET "tinysplinecsharp" CACHE INTERNAL "")
 set(TINYSPLINE_DLANG_CMAKE_TARGET "tinysplinedlang" CACHE INTERNAL "")
 set(TINYSPLINE_GO_CMAKE_TARGET "tinysplinego" CACHE INTERNAL "")
 set(TINYSPLINE_JAVA_CMAKE_TARGET "tinysplinejava" CACHE INTERNAL "")
+set(TINYSPLINE_JS_CMAKE_TARGET "tinysplinejs" CACHE INTERNAL "")
 set(TINYSPLINE_LUA_CMAKE_TARGET "tinysplinelua" CACHE INTERNAL "")
 set(TINYSPLINE_OCTAVE_CMAKE_TARGET "tinysplineoctave" CACHE INTERNAL "")
 set(TINYSPLINE_PHP_CMAKE_TARGET "tinysplinephp" CACHE INTERNAL "")
@@ -330,12 +378,6 @@ set(TINYSPLINE_RUBY_CMAKE_TARGET "tinysplineruby" CACHE INTERNAL "")
 # TINYSPLINE_WARNINGS_AS_ERRORS - default: ON
 #   Treat compiler warnings as errors by adding /WX or -Werror to the compiler
 #   flags.
-#
-# TINYSPLINE_CSHARP_FRAMEWORK_VERSION
-#   The .NET framework version that is used to compile the C# DLL.
-#
-# TINYSPLINE_CSHARP_FRAMEWORK_NAME
-#   Name of the directory located in the 'lib' directory of the .nupkg archive.
 #
 # TINYSPLINE_PYTHON_VERSION - default: ANY
 #   Force Python version.
@@ -379,12 +421,6 @@ set(TINYSPLINE_INSTALL_PKGCONFIG_DIR "pkgconfig" CACHE STRING
 option(TINYSPLINE_FLOAT_PRECISION "Build TinySpline with float precision." OFF)
 
 option(TINYSPLINE_WARNINGS_AS_ERRORS "Treat warnings as errors" ON)
-
-set(TINYSPLINE_CSHARP_FRAMEWORK_VERSION "" CACHE STRING
-	"Sets the .NET framework version that is used to compile the C# DLL (e.g. 3.5). If empty, the version is determined automatically.")
-
-set(TINYSPLINE_CSHARP_FRAMEWORK_NAME "" CACHE STRING
-	"Name of the directory located in the 'lib' directory of the .nupkg archive (e.g. net35). If empty, the name is determined automatically.")
 
 set(TINYSPLINE_PYTHON_VERSION "ANY" CACHE STRING
 	"Force Python version. Supported values are: '2', '3', and 'ANY' (fallback for unknown values).")
@@ -454,13 +490,33 @@ endif()
 
 
 ###############################################################################
-### Setup compiler suite.
+### Set up the compiler suite.
 #
 # TINYSPLINE_C_DEFINITIONS
-#   Preprocessor definitions for the C interface (as list).
+#   C preprocessor definitions (as list).
 #
 # TINYSPLINE_CXX_DEFINITIONS
-#   Preprocessor definitions for the C++ interface (as list).
+#   C++ preprocessor definitions (as list).
+#
+# TINYSPLINE_BINDING_CXX_DEFINITIONS
+#   C++ binding preprocessor definitions (as list).
+#
+# TINYSPLINE_C_LINK_LIBRARIES
+#   Additional libraries to link against when building TinySpline's C interface
+#   from source or when linking against it statically (as list).
+#
+# TINYSPLINE_CXX_LINK_LIBRARIES
+#   Additional libraries to link against when building TinySpline's C++
+#   interface from source or when linking against it statically (as list).
+#
+# TINYSPLINE_LIBRARY_C_FLAGS
+#   C library flags.
+#
+# TINYSPLINE_LIBRARY_CXX_FLAGS
+#   C++ library flags.
+#
+# TINYSPLINE_BINDING_CXX_FLAGS
+#   C++ binding flags.
 #
 # TINYSPLINE_PKGCONFIG_C_FLAGS
 #   Cflags added to the pkg-config file of the C library.
@@ -468,59 +524,146 @@ endif()
 # TINYSPLINE_PKGCONFIG_CXX_FLAGS
 #   Cflags added to the pkg-config file of the C++ library.
 #
-# TINYSPLINE_CXX11_COMPLIANT
-#   Does the C++ compiler support C++11? (Required by some bindings)
-#
-# TINYSPLINE_C_LINK_LIBRARIES
-#   Additional libraries to link against when building TinySpline's C interface
-#   from source or when linking against it statically. (as list).
-#
-# TINYSPLINE_CXX_LINK_LIBRARIES
-#   Additional libraries to link against when building TinySpline's C++
-#   interface from source or when linking against it statically. (as list).
-#
-# TINYSPLINE_LIBRARY_C_FLAGS
-#   C library specific flags.
-#
-# TINYSPLINE_LIBRARY_CXX_FLAGS
-#   C++ library specific flags.
-#
-# TINYSPLINE_BINDING_CXX_FLAGS
-#   C++ binding specific flags.
-#
 # TINYSPLINE_RUNTIME_LIBS
 #   Stores the names of the files that are copied (and stripped) from
 #   TINYSPLINE_RUNTIME_LIBRARIES to TINYSPLINE_OUTPUT_DIRECTORY.
 ###############################################################################
+# Set C++ standard globally.
+if(EMSCRIPTEN)
+	set(CMAKE_CXX_STANDARD 17)
+else()
+	set(CMAKE_CXX_STANDARD 11)
+endif()
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
 # TINYSPLINE_C_DEFINITIONS
 # TINYSPLINE_CXX_DEFINITIONS
-if(BUILD_SHARED_LIBS)
-	if(CMAKE_CXX_COMPILER_ID MATCHES "MSVC")
-		# Enables the export/import of the symbols of the shared C and
-		# C++ library. The export of symbols (which is required to
-		# build the shared libraries) is enabled by additionally
-		# supplying TINYSPLINE_EXPORT. If missing, symbols are
-		# automatically imported (which is required to link against the
-		# shared libraries). By default, TINYSPLINE_SHARED also
-		# specifies the behavior of the C++ interface. However, it can
-		# be configures independently by defining TINYSPLINECXX_API as
-		# __declspec(dllexport) (export) or __declspec(dllimport)
-		# (import). Note that TINYSPLINE_EXPORT should not be added to
-		# the following lists. Otherwise, it will be added to install
-		# targets (CMake, pkg-config etc.) so that targets linking
-		# against the C/C++ library forcibly reuse this definition
-		# (which means that symbols are supposed to be exported
-		# although they must be imported). Instead, TINYSPLINE_EXPORT
-		# is added to the compile flags of the corresponding CMake
-		# targets (see below).
-		list(APPEND TINYSPLINE_C_DEFINITIONS "TINYSPLINE_SHARED")
-		list(APPEND TINYSPLINE_CXX_DEFINITIONS "TINYSPLINE_SHARED")
-	endif()
+# TINYSPLINE_BINDING_CXX_DEFINITIONS
+# TINYSPLINE_C_LINK_LIBRARIES
+# TINYSPLINE_CXX_LINK_LIBRARIES
+# TINYSPLINE_LIBRARY_C_FLAGS
+# TINYSPLINE_LIBRARY_CXX_FLAGS
+# TINYSPLINE_BINDING_CXX_FLAGS
+if(BUILD_SHARED_LIBS AND ${TINYSPLINE_PLATFORM_IS_WINDOWS})
+	# Add TINYSPLINE_SHARED to the list of compiler definitions in order to
+	# export it to the install targets (CMake, pkg-config etc.). This
+	# ensures that that clients set this definition when linking against
+	# the C/C++ library (which is necessary to properly import the symbols
+	# of the shared library; see __declspec(dllimport)).
+	list(APPEND TINYSPLINE_C_DEFINITIONS "TINYSPLINE_SHARED")
+	list(APPEND TINYSPLINE_CXX_DEFINITIONS "TINYSPLINE_SHARED")
 endif()
 if(TINYSPLINE_FLOAT_PRECISION)
 	list(APPEND TINYSPLINE_C_DEFINITIONS "TINYSPLINE_FLOAT_PRECISION")
 	list(APPEND TINYSPLINE_CXX_DEFINITIONS "TINYSPLINE_FLOAT_PRECISION")
+	list(APPEND TINYSPLINE_BINDING_CXX_DEFINITIONS "TINYSPLINE_FLOAT_PRECISION")
 endif()
+list(APPEND TINYSPLINE_BINDING_CXX_DEFINITIONS "SWIG")
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU")
+	# TINYSPLINE_C_LINK_LIBRARIES
+	# TINYSPLINE_CXX_LINK_LIBRARIES
+	set(TINYSPLINE_C_LINK_LIBRARIES
+		"${TINYSPLINE_C_LINK_LIBRARIES} m")
+	set(TINYSPLINE_CXX_LINK_LIBRARIES
+		"${TINYSPLINE_CXX_LINK_LIBRARIES} m")
+
+	# TINYSPLINE_LIBRARY_C_FLAGS
+	list(APPEND TINYSPLINE_LIBRARY_C_FLAGS
+		"-std=c89"
+		"-pedantic"
+		"-Wall"
+		"-Wextra"
+		"-Wstrict-prototypes"
+		"-Wfloat-equal")
+	if(TINYSPLINE_WARNINGS_AS_ERRORS)
+		list(APPEND TINYSPLINE_LIBRARY_C_FLAGS "-Werror")
+	endif()
+	list(JOIN TINYSPLINE_LIBRARY_C_FLAGS " "
+		TINYSPLINE_LIBRARY_C_FLAGS)
+
+	# TINYSPLINE_LIBRARY_CXX_FLAGS
+	list(APPEND TINYSPLINE_LIBRARY_CXX_FLAGS
+		"-Wall"
+		"-Wextra"
+		"-Wfloat-equal")
+	if(TINYSPLINE_WARNINGS_AS_ERRORS)
+		list(APPEND TINYSPLINE_LIBRARY_CXX_FLAGS "-Werror")
+	endif()
+	list(JOIN TINYSPLINE_LIBRARY_CXX_FLAGS " "
+		TINYSPLINE_LIBRARY_CXX_FLAGS)
+
+	# TINYSPLINE_BINDING_CXX_FLAGS
+	set(TINYSPLINE_BINDING_CXX_FLAGS
+		"${TINYSPLINE_BINDING_CXX_FLAGS} -w")
+elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+	# TINYSPLINE_C_LINK_LIBRARIES
+	# TINYSPLINE_CXX_LINK_LIBRARIES
+	set(TINYSPLINE_C_LINK_LIBRARIES
+		"${TINYSPLINE_C_LINK_LIBRARIES} m")
+	set(TINYSPLINE_CXX_LINK_LIBRARIES
+		"${TINYSPLINE_CXX_LINK_LIBRARIES} m")
+
+	# TINYSPLINE_LIBRARY_C_FLAGS
+	if(EMSCRIPTEN)
+		# error: 'long long' is an extension when C99 mode is not
+		# enabled [-Werror,-Wlong-long] (from Parson)
+		list(APPEND TINYSPLINE_LIBRARY_C_FLAGS "-std=c99")
+	else()
+		list(APPEND TINYSPLINE_LIBRARY_C_FLAGS "-std=c89")
+	endif()
+	list(APPEND TINYSPLINE_LIBRARY_C_FLAGS
+		"-pedantic"
+		"-Wall"
+		"-Wextra"
+		"-Wstrict-prototypes"
+		"-Wfloat-equal")
+	if(TINYSPLINE_WARNINGS_AS_ERRORS)
+		list(APPEND TINYSPLINE_LIBRARY_C_FLAGS "-Werror")
+	endif()
+	list(JOIN TINYSPLINE_LIBRARY_C_FLAGS " "
+		TINYSPLINE_LIBRARY_C_FLAGS)
+
+	# TINYSPLINE_LIBRARY_CXX_FLAGS
+	list(APPEND TINYSPLINE_LIBRARY_CXX_FLAGS
+		"-Wall"
+		"-Wextra"
+		"-Wfloat-equal")
+	if(TINYSPLINE_WARNINGS_AS_ERRORS)
+		list(APPEND TINYSPLINE_LIBRARY_CXX_FLAGS "-Werror")
+	endif()
+	list(JOIN TINYSPLINE_LIBRARY_CXX_FLAGS " "
+		TINYSPLINE_LIBRARY_CXX_FLAGS)
+
+	# TINYSPLINE_BINDING_CXX_FLAGS
+	set(TINYSPLINE_BINDING_CXX_FLAGS
+		"${TINYSPLINE_BINDING_CXX_FLAGS} -w")
+elseif(CMAKE_CXX_COMPILER_ID MATCHES "MSVC")
+	# TINYSPLINE_LIBRARY_C_FLAGS
+	list(APPEND TINYSPLINE_LIBRARY_C_FLAGS "/W4")
+	if(TINYSPLINE_WARNINGS_AS_ERRORS)
+		list(APPEND TINYSPLINE_LIBRARY_C_FLAGS "/WX")
+	endif()
+	list(JOIN TINYSPLINE_LIBRARY_C_FLAGS " "
+		TINYSPLINE_LIBRARY_C_FLAGS)
+
+	# TINYSPLINE_LIBRARY_CXX_FLAGS
+	list(APPEND TINYSPLINE_LIBRARY_CXX_FLAGS "/W4")
+	if(TINYSPLINE_WARNINGS_AS_ERRORS)
+		list(APPEND TINYSPLINE_LIBRARY_CXX_FLAGS "/WX")
+	endif()
+	list(JOIN TINYSPLINE_LIBRARY_CXX_FLAGS " "
+		TINYSPLINE_LIBRARY_CXX_FLAGS)
+
+	# TINYSPLINE_BINDING_CXX_FLAGS
+	set(TINYSPLINE_BINDING_CXX_FLAGS
+		"${TINYSPLINE_BINDING_CXX_FLAGS} /w")
+endif()
+string(STRIP "${TINYSPLINE_C_LINK_LIBRARIES}" TINYSPLINE_C_LINK_LIBRARIES)
+string(STRIP "${TINYSPLINE_CXX_LINK_LIBRARIES}" TINYSPLINE_CXX_LINK_LIBRARIES)
+string(STRIP "${TINYSPLINE_LIBRARY_C_FLAGS}" TINYSPLINE_LIBRARY_C_FLAGS)
+string(STRIP "${TINYSPLINE_LIBRARY_CXX_FLAGS}" TINYSPLINE_LIBRARY_CXX_FLAGS)
+string(STRIP "${TINYSPLINE_BINDING_CXX_FLAGS}" TINYSPLINE_BINDING_CXX_FLAGS)
 
 # TINYSPLINE_PKGCONFIG_C_FLAGS
 foreach(def ${TINYSPLINE_C_DEFINITIONS})
@@ -536,151 +679,6 @@ foreach(def ${TINYSPLINE_CXX_DEFINITIONS})
 endforeach()
 string(STRIP "${TINYSPLINE_PKGCONFIG_CXX_FLAGS}"
 	TINYSPLINE_PKGCONFIG_CXX_FLAGS)
-
-# TINYSPLINE_CXX11_COMPLIANT
-# TINYSPLINE_C_LINK_LIBRARIES
-# TINYSPLINE_CXX_LINK_LIBRARIES
-# TINYSPLINE_LIBRARY_C_FLAGS
-# TINYSPLINE_LIBRARY_CXX_FLAGS
-# TINYSPLINE_BINDING_CXX_FLAGS
-if(CMAKE_CXX_COMPILER_ID MATCHES "GNU")
-	# TINYSPLINE_CXX11_COMPLIANT
-	# http://stackoverflow.com/questions/10984442/how-to-detect-c11-support-of-a-compiler-with-cmake
-	if(CMAKE_CXX_COMPILER_VERSION VERSION_GREATER 4.7 OR
-			CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL 4.7)
-		set(TINYSPLINE_CXX11_COMPLIANT TRUE)
-	else()
-		set(TINYSPLINE_CXX11_COMPLIANT FALSE)
-	endif()
-
-	# TINYSPLINE_C_LINK_LIBRARIES
-	# TINYSPLINE_CXX_LINK_LIBRARIES
-	set(TINYSPLINE_C_LINK_LIBRARIES
-		"${TINYSPLINE_C_LINK_LIBRARIES} m")
-	set(TINYSPLINE_CXX_LINK_LIBRARIES
-		"${TINYSPLINE_CXX_LINK_LIBRARIES} m")
-
-	# TINYSPLINE_LIBRARY_C_FLAGS
-	list(APPEND TINYSPLINE_LIBRARY_C_FLAGS
-		"-std=c89"
-		"-pedantic"
-		"-Wall"
-		"-Wextra"
-		"-Wfloat-equal")
-	if(TINYSPLINE_WARNINGS_AS_ERRORS)
-		list(APPEND TINYSPLINE_LIBRARY_C_FLAGS "-Werror")
-	endif()
-	list(JOIN TINYSPLINE_LIBRARY_C_FLAGS " "
-		TINYSPLINE_LIBRARY_C_FLAGS)
-
-	# TINYSPLINE_LIBRARY_CXX_FLAGS
-	list(APPEND TINYSPLINE_LIBRARY_CXX_FLAGS
-		"-Wall"
-		"-Wextra"
-		"-Wfloat-equal")
-	if(TINYSPLINE_WARNINGS_AS_ERRORS)
-		list(APPEND TINYSPLINE_LIBRARY_CXX_FLAGS "-Werror")
-	endif()
-	list(JOIN TINYSPLINE_LIBRARY_CXX_FLAGS " "
-		TINYSPLINE_LIBRARY_CXX_FLAGS)
-
-	# TINYSPLINE_BINDING_CXX_FLAGS
-	set(TINYSPLINE_BINDING_CXX_FLAGS
-		"${TINYSPLINE_BINDING_CXX_FLAGS} -w -DSWIG")
-elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-	# TINYSPLINE_CXX11_COMPLIANT
-	# http://stackoverflow.com/questions/10408849/how-can-i-use-c-11-features-in-clang
-	if(CMAKE_CXX_COMPILER_VERSION VERSION_GREATER 3.3 OR
-			CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL 3.3)
-		set(TINYSPLINE_CXX11_COMPLIANT TRUE)
-	else()
-		set(TINYSPLINE_CXX11_COMPLIANT FALSE)
-	endif()
-
-	# TINYSPLINE_C_LINK_LIBRARIES
-	# TINYSPLINE_CXX_LINK_LIBRARIES
-	set(TINYSPLINE_C_LINK_LIBRARIES
-		"${TINYSPLINE_C_LINK_LIBRARIES} m")
-	set(TINYSPLINE_CXX_LINK_LIBRARIES
-		"${TINYSPLINE_CXX_LINK_LIBRARIES} m")
-
-	# TINYSPLINE_LIBRARY_C_FLAGS
-	list(APPEND TINYSPLINE_LIBRARY_C_FLAGS
-		"-std=c89"
-		"-pedantic"
-		"-Wall"
-		"-Wextra"
-		"-Wfloat-equal")
-	if(TINYSPLINE_WARNINGS_AS_ERRORS)
-		list(APPEND TINYSPLINE_LIBRARY_C_FLAGS "-Werror")
-	endif()
-	list(JOIN TINYSPLINE_LIBRARY_C_FLAGS " "
-		TINYSPLINE_LIBRARY_C_FLAGS)
-
-	# TINYSPLINE_LIBRARY_CXX_FLAGS
-	list(APPEND TINYSPLINE_LIBRARY_CXX_FLAGS
-		"-Wall"
-		"-Wextra"
-		"-Wfloat-equal")
-	if(TINYSPLINE_WARNINGS_AS_ERRORS)
-		list(APPEND TINYSPLINE_LIBRARY_CXX_FLAGS "-Werror")
-	endif()
-	list(JOIN TINYSPLINE_LIBRARY_CXX_FLAGS " "
-		TINYSPLINE_LIBRARY_CXX_FLAGS)
-
-	# TINYSPLINE_BINDING_CXX_FLAGS
-	set(TINYSPLINE_BINDING_CXX_FLAGS
-		"${TINYSPLINE_BINDING_CXX_FLAGS} -w -DSWIG")
-elseif(CMAKE_CXX_COMPILER_ID MATCHES "MSVC")
-	# TINYSPLINE_CXX11_COMPLIANT
-	if(CMAKE_CXX_COMPILER_VERSION VERSION_GREATER 18 OR
-			CMAKE_CXX_COMPILER_VERSION VERSION_EQUAL 18)
-		set(TINYSPLINE_CXX11_COMPLIANT TRUE)
-	else()
-		set(TINYSPLINE_CXX11_COMPLIANT FALSE)
-	endif()
-
-	# TINYSPLINE_LIBRARY_C_FLAGS
-	list(APPEND TINYSPLINE_LIBRARY_C_FLAGS "/W4")
-	if(TINYSPLINE_WARNINGS_AS_ERRORS)
-		list(APPEND TINYSPLINE_LIBRARY_C_FLAGS "/WX")
-	endif()
-	if("${TINYSPLINE_C_DEFINITIONS}" MATCHES "TINYSPLINE_SHARED")
-		list(APPEND TINYSPLINE_LIBRARY_C_FLAGS
-			"/DTINYSPLINE_EXPORT")
-	endif()
-	list(JOIN TINYSPLINE_LIBRARY_C_FLAGS " "
-		TINYSPLINE_LIBRARY_C_FLAGS)
-
-	# TINYSPLINE_LIBRARY_CXX_FLAGS
-	list(APPEND TINYSPLINE_LIBRARY_CXX_FLAGS "/W4")
-	if(TINYSPLINE_WARNINGS_AS_ERRORS)
-		list(APPEND TINYSPLINE_LIBRARY_CXX_FLAGS "/WX")
-	endif()
-	if("${TINYSPLINE_C_DEFINITIONS}" MATCHES "TINYSPLINE_SHARED")
-		list(APPEND TINYSPLINE_LIBRARY_CXX_FLAGS
-			"/DTINYSPLINE_EXPORT")
-	endif()
-	if("${TINYSPLINE_CXX_DEFINITIONS}" MATCHES "TINYSPLINECXX_SHARED")
-		list(APPEND TINYSPLINE_LIBRARY_CXX_FLAGS
-			"/DTINYSPLINECXX_EXPORT")
-	endif()
-	list(JOIN TINYSPLINE_LIBRARY_CXX_FLAGS " "
-		TINYSPLINE_LIBRARY_CXX_FLAGS)
-
-	# TINYSPLINE_BINDING_CXX_FLAGS
-	set(TINYSPLINE_BINDING_CXX_FLAGS
-		"${TINYSPLINE_BINDING_CXX_FLAGS} /w /DSWIG")
-
-	# Automatically create a module definition (.def) file with all global
-	# symbols found in the input .obj files for a shared library.
-	set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS TRUE)
-endif()
-string(STRIP "${TINYSPLINE_C_LINK_LIBRARIES}" TINYSPLINE_C_LINK_LIBRARIES)
-string(STRIP "${TINYSPLINE_CXX_LINK_LIBRARIES}" TINYSPLINE_CXX_LINK_LIBRARIES)
-string(STRIP "${TINYSPLINE_LIBRARY_C_FLAGS}" TINYSPLINE_LIBRARY_C_FLAGS)
-string(STRIP "${TINYSPLINE_LIBRARY_CXX_FLAGS}" TINYSPLINE_LIBRARY_CXX_FLAGS)
-string(STRIP "${TINYSPLINE_BINDING_CXX_FLAGS}" TINYSPLINE_BINDING_CXX_FLAGS)
 
 # TINYSPLINE_RUNTIME_LIBS
 set(TINYSPLINE_RUNTIME_LIBS "")
@@ -799,6 +797,8 @@ target_compile_definitions(tinyspline
 	PUBLIC ${TINYSPLINE_C_DEFINITIONS})
 set_target_properties(tinyspline PROPERTIES
 	OUTPUT_NAME "${TINYSPLINE_C_LIBRARY_OUTPUT_NAME}"
+	DEFINE_SYMBOL TINYSPLINE_SHARED
+	C_VISIBILITY_PRESET hidden
 	COMPILE_FLAGS "${TINYSPLINE_LIBRARY_C_FLAGS}"
 	PUBLIC_HEADER "tinyspline.h")
 target_link_libraries(tinyspline
@@ -818,6 +818,7 @@ install(EXPORT tinyspline
  	NAMESPACE "tinyspline::"
  	FILE "${TINYSPLINE_C_LIBRARY_OUTPUT_NAME}-targets.cmake")
 configure_package_config_file(
+<<<<<<< HEAD
  	"${CMAKE_CURRENT_SOURCE_DIR}/pkg/tinyspline-config.cmake.in"
  	"${TINYSPLINE_C_LIBRARY_OUTPUT_NAME}-config.cmake"
  	INSTALL_DESTINATION "${TINYSPLINE_C_INSTALL_CMAKE_CONFIG_DIR}"
@@ -833,6 +834,23 @@ install(FILES
  	"${CMAKE_CURRENT_BINARY_DIR}/${TINYSPLINE_C_LIBRARY_OUTPUT_NAME}-config.cmake"
  	"${CMAKE_CURRENT_BINARY_DIR}/${TINYSPLINE_C_LIBRARY_OUTPUT_NAME}-config-version.cmake"
  	DESTINATION "${TINYSPLINE_C_INSTALL_CMAKE_CONFIG_DIR}")
+=======
+	"pkg/tinyspline-config.cmake.in"
+	"${TINYSPLINE_BINARY_DIR}/${TINYSPLINE_C_LIBRARY_OUTPUT_NAME}-config.cmake"
+	INSTALL_DESTINATION "${TINYSPLINE_C_INSTALL_CMAKE_CONFIG_DIR}"
+	PATH_VARS
+		TINYSPLINE_INSTALL_INCLUDE_DIR
+		TINYSPLINE_INSTALL_LIBRARY_DIR
+		TINYSPLINE_INSTALL_BINARY_DIR)
+write_basic_package_version_file(
+	"${TINYSPLINE_BINARY_DIR}/${TINYSPLINE_C_LIBRARY_OUTPUT_NAME}-config-version.cmake"
+	VERSION ${TINYSPLINE_VERSION}
+	COMPATIBILITY ExactVersion)
+install(FILES
+		"${TINYSPLINE_BINARY_DIR}/${TINYSPLINE_C_LIBRARY_OUTPUT_NAME}-config.cmake"
+		"${TINYSPLINE_BINARY_DIR}/${TINYSPLINE_C_LIBRARY_OUTPUT_NAME}-config-version.cmake"
+	DESTINATION "${TINYSPLINE_C_INSTALL_CMAKE_CONFIG_DIR}")
+>>>>>>> 667580efd653d18a5a5760e324f940769a3a6d00
 list(APPEND TINYSPLINE_PKGCONFIG_C_LINK_LIBRARIES
  	"${TINYSPLINE_C_LIBRARY_OUTPUT_NAME}")
 if(NOT BUILD_SHARED_LIBS)
@@ -842,11 +860,20 @@ endif()
 list(JOIN TINYSPLINE_PKGCONFIG_C_LINK_LIBRARIES " -l"
  	TINYSPLINE_PKGCONFIG_C_LINK_LIBRARIES)
 set(TINYSPLINE_PKGCONFIG_C_LINK_LIBRARIES
+<<<<<<< HEAD
  	"-l${TINYSPLINE_PKGCONFIG_C_LINK_LIBRARIES}")
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/pkg/tinyspline.pc.in"
  	"${TINYSPLINE_C_LIBRARY_OUTPUT_NAME}.pc" @ONLY)
 install(FILES "${CMAKE_BINARY_DIR}/src/${TINYSPLINE_C_LIBRARY_OUTPUT_NAME}.pc"
  	DESTINATION "${TINYSPLINE_INSTALL_PKGCONFIG_PATH}")
+=======
+	"-l${TINYSPLINE_PKGCONFIG_C_LINK_LIBRARIES}")
+configure_file("pkg/tinyspline.pc.in"
+	"${TINYSPLINE_BINARY_DIR}/${TINYSPLINE_C_LIBRARY_OUTPUT_NAME}.pc" @ONLY)
+install(FILES
+		"${TINYSPLINE_BINARY_DIR}/${TINYSPLINE_C_LIBRARY_OUTPUT_NAME}.pc"
+	DESTINATION "${TINYSPLINE_INSTALL_PKGCONFIG_PATH}")
+>>>>>>> 667580efd653d18a5a5760e324f940769a3a6d00
 
 # C++ library
 if(TINYSPLINE_ENABLE_CXX)
@@ -857,20 +884,57 @@ if(TINYSPLINE_ENABLE_CXX)
 	list(JOIN TINYSPLINE_CXX_INSTALL_CMAKE_CONFIG_DIR "/"
 		TINYSPLINE_CXX_INSTALL_CMAKE_CONFIG_DIR)
 
-	add_library(tinysplinecxx ${TINYSPLINE_CXX_SOURCE_FILES})
-	target_compile_definitions(tinysplinecxx
-		PUBLIC ${TINYSPLINE_CXX_DEFINITIONS})
-	set_target_properties(tinysplinecxx PROPERTIES
-		OUTPUT_NAME "${TINYSPLINE_CXX_LIBRARY_OUTPUT_NAME}"
-		COMPILE_FLAGS "${TINYSPLINE_LIBRARY_CXX_FLAGS}"
-		PUBLIC_HEADER "tinysplinecxx.h")
-	target_link_libraries(tinysplinecxx
-		PRIVATE ${TINYSPLINE_CXX_LINK_LIBRARIES})
+	function (tinyspline_add_cxx_library)
+		cmake_parse_arguments(ARGS "EMSCRIPTEN" "" "" ${ARGN})
+		set(target "tinysplinecxx")
+		set(name "${TINYSPLINE_CXX_LIBRARY_OUTPUT_NAME}")
+		set(flags "${TINYSPLINE_LIBRARY_CXX_FLAGS}")
+		if(${ARGS_EMSCRIPTEN})
+			set(target "${TINYSPLINE_JS_CMAKE_TARGET}")
+			set(name "${TINYSPLINE_JS_CMAKE_TARGET}")
+			set(flags "${flags} -DTINYSPLINE_EMSCRIPTEN")
+		endif()
+		add_library(${target} ${TINYSPLINE_CXX_SOURCE_FILES})
+		target_compile_definitions(${target}
+			PUBLIC ${TINYSPLINE_CXX_DEFINITIONS})
+		set_target_properties(${target} PROPERTIES
+			OUTPUT_NAME ${name}
+			DEFINE_SYMBOL TINYSPLINE_SHARED
+			CXX_VISIBILITY_PRESET hidden
+			COMPILE_FLAGS ${flags})
+		if(NOT ${ARGS_EMSCRIPTEN})
+			set_property(TARGET ${target} APPEND PROPERTY
+				PUBLIC_HEADER "tinysplinecxx.h")
+		endif()
+		target_link_libraries(${target}
+			PRIVATE ${TINYSPLINE_CXX_LINK_LIBRARIES})
+	endfunction()
+
+	tinyspline_add_cxx_library()
+	if(EMSCRIPTEN)
+		tinyspline_add_cxx_library(EMSCRIPTEN)
+		add_custom_command(TARGET ${TINYSPLINE_JS_CMAKE_TARGET}
+			POST_BUILD
+			COMMENT "Generating Javascript Interface (C++)"
+			COMMAND "${CMAKE_C_COMPILER}"
+				--bind
+				-o ${TINYSPLINE_JS_LIBRARY_OUTPUT_NAME}.js
+				-s NO_DISABLE_EXCEPTION_CATCHING
+				-s ALLOW_MEMORY_GROWTH=1
+				-s ABORTING_MALLOC=0
+				-Wl,--whole-archive $<TARGET_FILE_NAME:${TINYSPLINE_JS_CMAKE_TARGET}>
+				-Wl,--no-whole-archive
+			WORKING_DIRECTORY "${TINYSPLINE_OUTPUT_DIRECTORY}"
+			BYPRODUCTS
+				"${TINYSPLINE_OUTPUT_DIRECTORY}/${TINYSPLINE_JS_LIBRARY_OUTPUT_NAME}.js"
+				"${TINYSPLINE_OUTPUT_DIRECTORY}/${TINYSPLINE_JS_LIBRARY_OUTPUT_NAME}.wasm")
+	endif()
 
 	target_include_directories(tinysplinecxx PUBLIC
 		$<BUILD_INTERFACE:${TINYSPLINE_CXX_INCLUDE_DIR}>
 		$<INSTALL_INTERFACE:${TINYSPLINE_INSTALL_INCLUDE_DIR}>)
 
+<<<<<<< HEAD
 	# install(TARGETS tinysplinecxx EXPORT tinysplinecxx
 	# 	RUNTIME DESTINATION ${TINYSPLINE_INSTALL_BINARY_DIR}
 	# 	LIBRARY DESTINATION ${TINYSPLINE_INSTALL_LIBRARY_DIR}
@@ -910,6 +974,48 @@ if(TINYSPLINE_ENABLE_CXX)
 	# 	"${TINYSPLINE_CXX_LIBRARY_OUTPUT_NAME}.pc" @ONLY)
 	# install(FILES "${CMAKE_BINARY_DIR}/src/${TINYSPLINE_CXX_LIBRARY_OUTPUT_NAME}.pc"
 	# 	DESTINATION "${TINYSPLINE_INSTALL_PKGCONFIG_PATH}")
+=======
+	install(TARGETS tinysplinecxx EXPORT tinysplinecxx
+		RUNTIME DESTINATION ${TINYSPLINE_INSTALL_BINARY_DIR}
+		LIBRARY DESTINATION ${TINYSPLINE_INSTALL_LIBRARY_DIR}
+		ARCHIVE DESTINATION ${TINYSPLINE_INSTALL_LIBRARY_DIR}
+		PUBLIC_HEADER DESTINATION ${TINYSPLINE_INSTALL_INCLUDE_DIR})
+	install(EXPORT tinysplinecxx
+		DESTINATION "${TINYSPLINE_CXX_INSTALL_CMAKE_CONFIG_DIR}"
+		NAMESPACE "tinysplinecxx::"
+		FILE "${TINYSPLINE_CXX_LIBRARY_OUTPUT_NAME}-targets.cmake")
+	configure_package_config_file(
+		"pkg/tinysplinecxx-config.cmake.in"
+		"${TINYSPLINE_BINARY_DIR}/${TINYSPLINE_CXX_LIBRARY_OUTPUT_NAME}-config.cmake"
+		INSTALL_DESTINATION "${TINYSPLINE_CXX_INSTALL_CMAKE_CONFIG_DIR}"
+		PATH_VARS
+			TINYSPLINE_INSTALL_INCLUDE_DIR
+			TINYSPLINE_INSTALL_LIBRARY_DIR
+			TINYSPLINE_INSTALL_BINARY_DIR)
+	write_basic_package_version_file(
+		"${TINYSPLINE_BINARY_DIR}/${TINYSPLINE_CXX_LIBRARY_OUTPUT_NAME}-config-version.cmake"
+		VERSION ${TINYSPLINE_VERSION}
+		COMPATIBILITY ExactVersion)
+	install(FILES
+			"${TINYSPLINE_BINARY_DIR}/${TINYSPLINE_CXX_LIBRARY_OUTPUT_NAME}-config.cmake"
+			"${TINYSPLINE_BINARY_DIR}/${TINYSPLINE_CXX_LIBRARY_OUTPUT_NAME}-config-version.cmake"
+		DESTINATION "${TINYSPLINE_CXX_INSTALL_CMAKE_CONFIG_DIR}")
+	list(APPEND TINYSPLINE_PKGCONFIG_CXX_LINK_LIBRARIES
+		"${TINYSPLINE_CXX_LIBRARY_OUTPUT_NAME}")
+	if(NOT BUILD_SHARED_LIBS)
+		list(APPEND TINYSPLINE_PKGCONFIG_CXX_LINK_LIBRARIES
+			"${TINYSPLINE_CXX_LINK_LIBRARIES}")
+	endif()
+	list(JOIN TINYSPLINE_PKGCONFIG_CXX_LINK_LIBRARIES " -l"
+		TINYSPLINE_PKGCONFIG_CXX_LINK_LIBRARIES)
+	set(TINYSPLINE_PKGCONFIG_CXX_LINK_LIBRARIES
+		"-l${TINYSPLINE_PKGCONFIG_CXX_LINK_LIBRARIES}")
+	configure_file("pkg/tinysplinecxx.pc.in"
+		"${TINYSPLINE_BINARY_DIR}/${TINYSPLINE_CXX_LIBRARY_OUTPUT_NAME}.pc" @ONLY)
+	install(FILES
+			"${TINYSPLINE_BINARY_DIR}/${TINYSPLINE_CXX_LIBRARY_OUTPUT_NAME}.pc"
+		DESTINATION "${TINYSPLINE_INSTALL_PKGCONFIG_PATH}")
+>>>>>>> 667580efd653d18a5a5760e324f940769a3a6d00
 endif()
 
 
@@ -925,7 +1031,9 @@ endif()
 #   At least one binding should be created.
 ###############################################################################
 # Pass ``-module`` option to ``SWIG`` compiler if ``SWIG_MODULE_NAME`` is
-# specified. Although this script passes the ``-module`` option explicitly (see
+# specified.
+#
+# Although this script passes the ``-module`` option explicitly (see
 # ``SWIG_ARGS`` in ``tinyspline_add_swig_library``), we enable the new behavior
 # as the old one will be removed in future releases of CMake.
 cmake_policy(SET CMP0086 NEW)
@@ -933,6 +1041,16 @@ cmake_policy(SET CMP0086 NEW)
 # Generate standard names for SWIG targets, i.e., the actual name of a SWIG
 # target corresponds to the name passed to ``swig_add_library``.
 cmake_policy(SET CMP0078 NEW)
+
+# Starting with CMake 3.21, ``UseSWIG`` generates now a library using default
+# naming conventions.
+#
+# Although this script already fixes the library prefix of the C# binding (see
+# ``tinyspline_add_swig_library``), we enable the new behavior as the old one
+# will be removed in future releases of CMake.
+if(${CMAKE_VERSION} VERSION_GREATER_EQUAL "3.21.0")
+	cmake_policy(SET CMP0122 NEW)
+endif()
 
 # TINYSPLINE_BINDINGS_FOLDER_NAME
 set(TINYSPLINE_BINDINGS_FOLDER_NAME "bindings")
@@ -956,7 +1074,7 @@ endif()
 # Utility function for creating bindings.
 function (tinyspline_add_swig_library)
 	cmake_parse_arguments(ARGS
-		"CXX11"
+		""
 		"TARGET;TYPE;LANG;OUTPUT;LIBS;NAME"
 		"SWIG_ARGS;FLAGS"
 		${ARGN})
@@ -986,23 +1104,23 @@ function (tinyspline_add_swig_library)
 		FOLDER ${TINYSPLINE_BINDINGS_FOLDER_NAME}
 		COMPILE_FLAGS "${TINYSPLINE_BINDING_CXX_FLAGS} ${ARGS_FLAGS}")
 	target_compile_definitions(${ARGS_TARGET}
-		PUBLIC ${TINYSPLINE_CXX_DEFINITIONS})
+		PUBLIC ${TINYSPLINE_BINDING_CXX_DEFINITIONS})
+	# Fix library prefix for C#.
+	if(${ARGS_LANG} STREQUAL "csharp")
+		set_property(TARGET ${ARGS_TARGET}
+			APPEND PROPERTY PREFIX "lib")
+	endif()
+	# Fix library prefix for Go.
+	if(${ARGS_LANG} STREQUAL "go")
+		set_property(TARGET ${ARGS_TARGET}
+			APPEND PROPERTY PREFIX "lib")
+	endif()
 	# Fix library prefix for non-windows platforms.
 	if(NOT ${TINYSPLINE_PLATFORM_IS_WINDOWS})
-		if(${ARGS_LANG} STREQUAL "csharp"
-				OR ${ARGS_LANG} STREQUAL "d"
-				OR ${ARGS_LANG} STREQUAL "go")
+		if(${ARGS_LANG} STREQUAL "d")
 			set_property(TARGET ${ARGS_TARGET}
 				APPEND PROPERTY PREFIX "lib")
 		endif()
-	endif()
-	if(${ARGS_CXX11})
-		set_property(TARGET ${ARGS_TARGET}
-			APPEND PROPERTY CXX_STANDARD 11)
-		set_property(TARGET ${ARGS_TARGET}
-			APPEND PROPERTY CXX_STANDARD_REQUIRED ON)
-		set_property(TARGET ${ARGS_TARGET}
-			APPEND PROPERTY CXX_EXTENSIONS OFF)
 	endif()
 	if (NOT ${ARGS_NAME} STREQUAL "")
 		set_property(TARGET ${ARGS_TARGET}
@@ -1031,6 +1149,15 @@ function (tinyspline_add_swig_library)
 endfunction()
 
 if(${TINYSPLINE_BINDING_REQUESTED})
+	if(${TINYSPLINE_PLATFORM_NAME} STREQUAL "undefined")
+		message(FATAL_ERROR
+			"Cannot build bindings for undefined platform name")
+	endif()
+	if(${TINYSPLINE_PLATFORM_ARCH} STREQUAL "unknown")
+		message(FATAL_ERROR
+			"Cannot build bindings for unknown platform architecture")
+	endif()
+
 	find_package(SWIG 3.0.1 REQUIRED)
 	include(${SWIG_USE_FILE})
 	include_directories(${CMAKE_CURRENT_SOURCE_DIR})
@@ -1057,70 +1184,44 @@ if(${TINYSPLINE_BINDING_REQUESTED})
 			endif()
 		endif()
 		set(TINYSPLINE_MACOSX_RELINK_SCRIPT
-			"${CMAKE_BINARY_DIR}/macosx-relink.sh")
-		configure_file(
-			"${CMAKE_CURRENT_SOURCE_DIR}/pkg/macosx-relink.sh.in"
-			${TINYSPLINE_MACOSX_RELINK_SCRIPT}
-			@ONLY)
+			"${TINYSPLINE_BINARY_DIR}/macosx-relink.sh")
+		configure_file("pkg/macosx-relink.sh.in"
+			${TINYSPLINE_MACOSX_RELINK_SCRIPT} @ONLY)
 	endif()
 
 	# C#
 	if(${TINYSPLINE_ENABLE_CSHARP})
+		if(${SWIG_VERSION} VERSION_LESS 4.0.1)
+			message(FATAL_ERROR "C# requires Swig 4.0.1 or later")
+		endif()
 		tinyspline_add_swig_library(
 			TARGET ${TINYSPLINE_CSHARP_CMAKE_TARGET}
 			LANG csharp
 			OUTPUT ${TINYSPLINE_CSHARP_SOURCE_DIRECTORY}
 			SWIG_ARGS -namespace TinySpline)
 		# DLL
-		if(${CMAKE_HOST_SYSTEM_NAME} STREQUAL "Windows")
-			if(TINYSPLINE_CSHARP_FRAMEWORK_VERSION STREQUAL "")
-				set(TINYSPLINE_CSHARP_FRAMEWORK_VERSION
-					"3.5" CACHE STRING "Autodetected." FORCE)
-			endif()
-			if(TINYSPLINE_CSHARP_FRAMEWORK_NAME STREQUAL "")
-				set(TINYSPLINE_CSHARP_FRAMEWORK_NAME
-					"net35" CACHE STRING "Autodetected." FORCE)
-			endif()
-			set(TINYSPLINE_CSHARP_HOME
-				"C:/Windows/Microsoft.NET/Framework/v")
-			set(TINYSPLINE_CSHARP_HOME
-				"${TINYSPLINE_CSHARP_HOME}${TINYSPLINE_CSHARP_FRAMEWORK_VERSION}")
-			if(NOT EXISTS ${TINYSPLINE_CSHARP_HOME})
-				message(FATAL_ERROR
-					"'${TINYSPLINE_CSHARP_HOME}' does not exist")
-			endif()
-			find_program(TINYSPLINE_CSHARP_COMPILER
-				NAMES csc
-				PATHS "${TINYSPLINE_CSHARP_HOME}")
-		else()
-			if(TINYSPLINE_CSHARP_FRAMEWORK_VERSION STREQUAL "")
-				set(TINYSPLINE_CSHARP_FRAMEWORK_VERSION
-					"2" CACHE STRING "Autodetected." FORCE)
-			endif()
-			if(TINYSPLINE_CSHARP_FRAMEWORK_NAME STREQUAL "")
-				set(TINYSPLINE_CSHARP_FRAMEWORK_NAME
-					"net20" CACHE STRING "Autodetected." FORCE)
-			endif()
-			find_program(TINYSPLINE_CSHARP_COMPILER  NAMES mcs)
-		endif()
-		if(TINYSPLINE_CSHARP_COMPILER)
-			if(${TINYSPLINE_CSHARP_COMPILER} MATCHES "csc.exe$")
+		find_package(CSharp)
+		if(CSHARP_FOUND)
+			if(${CSHARP_TYPE} STREQUAL ".NET")
+				string(SUBSTRING ${CSHARP_DOTNET_VERSION} 1 3
+					TINYSPLINE_CSHARP_FRAMEWORK_VERSION)
 				# csc does not support '/' in 'recursive'.
 				add_custom_command(
 					TARGET ${TINYSPLINE_CSHARP_CMAKE_TARGET}
 					POST_BUILD
 					COMMAND
-						${TINYSPLINE_CSHARP_COMPILER}
+						${CSHARP_COMPILER}
 						/target:library
 						/out:"${TINYSPLINE_CSHARP_INTERFACE_FILE}"
 						/recurse:"${TINYSPLINE_CSHARP_SOURCE_DIRECTORY}\\*.cs")
 			else()
+				set(TINYSPLINE_CSHARP_FRAMEWORK_VERSION "4.5")
 				add_custom_command(
 					TARGET ${TINYSPLINE_CSHARP_CMAKE_TARGET}
 					POST_BUILD
 					COMMAND
-						${TINYSPLINE_CSHARP_COMPILER}
-						-sdk:${TINYSPLINE_CSHARP_FRAMEWORK_VERSION}
+						${CSHARP_COMPILER}
+						-sdk:4.5
 						-target:library
 						-out:"${TINYSPLINE_CSHARP_INTERFACE_FILE}"
 						-recurse:"${TINYSPLINE_CSHARP_SOURCE_DIRECTORY}/*.cs")
@@ -1262,8 +1363,6 @@ if(${TINYSPLINE_BINDING_REQUESTED})
 					OR ${OCTAVE_VERSION_STRING} VERSION_EQUAL 4.2)
 				AND ${SWIG_VERSION} VERSION_LESS 3.0.12)
 			message(FATAL_ERROR "Octave 4.2 requires Swig 3.0.12 or later")
-		elseif(NOT ${TINYSPLINE_CXX11_COMPLIANT})
-			message(FATAL_ERROR "Octave requires C++11")
 		else()
 			include_directories(${OCTAVE_INCLUDE_DIRS})
 			tinyspline_add_swig_library(
@@ -1272,41 +1371,39 @@ if(${TINYSPLINE_BINDING_REQUESTED})
 				OUTPUT ${TINYSPLINE_OCTAVE_SOURCE_DIRECTORY}
 				LIBS ${OCTAVE_LIBRARIES}
 				NAME ${TINYSPLINE_PACKAGE_NAME}
-				SWIG_ARGS -module ${TINYSPLINE_PACKAGE_NAME}
-				CXX11)
+				SWIG_ARGS -module ${TINYSPLINE_PACKAGE_NAME})
 		endif()
 	endif()
 
 	# PHP
 	if(${TINYSPLINE_ENABLE_PHP})
 		find_package(PHP COMPONENTS Zend REQUIRED)
-		set(TINYSPLINE_PHP_VERSION "php5")
-		if(${PHP_VERSION_NUMBER} MATCHES "^7")
-			set(TINYSPLINE_PHP_VERSION "php7")
-		endif()
-		if(${TINYSPLINE_PHP_VERSION} STREQUAL "php7"
+		if (${PHP_VERSION_NUMBER} VERSION_GREATER_EQUAL 7
 				AND ${SWIG_VERSION} VERSION_LESS 3.0.11)
-			message(FATAL_ERROR "PHP 7 requires Swig 3.0.11 or later")
-		elseif(${TINYSPLINE_PHP_VERSION} STREQUAL "php5"
-				AND (${SWIG_VERSION} VERSION_GREATER 4.0.0
-					OR ${SWIG_VERSION} VERSION_EQUAL 4.0.0))
-			message(FATAL_ERROR "Swig 4 does not support PHP 5 anymore")
-		else()
-			include_directories(${PHP_INCLUDE_DIRS})
-			tinyspline_add_swig_library(
-				TARGET ${TINYSPLINE_PHP_CMAKE_TARGET}
-				LANG ${TINYSPLINE_PHP_VERSION}
-				OUTPUT ${TINYSPLINE_PHP_SOURCE_DIRECTORY}
-				FLAGS ${PHP_INCLUDE_DIRS})
-			add_custom_command(
-				TARGET ${TINYSPLINE_PHP_CMAKE_TARGET}
-				POST_BUILD
-				COMMAND
-					${CMAKE_COMMAND}
-					-E copy
-					"${TINYSPLINE_PHP_SOURCE_DIRECTORY}/${TINYSPLINE_PHP_CMAKE_TARGET}.php"
-					"${TINYSPLINE_PHP_INTERFACE_FILE}")
+			message(FATAL_ERROR "PHP 7 (and later) requires Swig 3.0.11 or later")
 		endif()
+		if (${SWIG_VERSION} VERSION_GREATER_EQUAL 4.0.0 AND
+				${PHP_VERSION_NUMBER} VERSION_LESS_EQUAL 5)
+			message(FATAL_ERROR "Swig 4 does not support PHP 5 anymore")
+		endif()
+		set(TINYSPLINE_PHP_VERSION "php7")
+		if (${PHP_VERSION_NUMBER} VERSION_LESS_EQUAL 5)
+			set(TINYSPLINE_PHP_VERSION "php5")
+		endif()
+		include_directories(${PHP_INCLUDE_DIRS})
+		tinyspline_add_swig_library(
+			TARGET ${TINYSPLINE_PHP_CMAKE_TARGET}
+			LANG ${TINYSPLINE_PHP_VERSION}
+			OUTPUT ${TINYSPLINE_PHP_SOURCE_DIRECTORY}
+			FLAGS ${PHP_INCLUDE_DIRS})
+		add_custom_command(
+			TARGET ${TINYSPLINE_PHP_CMAKE_TARGET}
+			POST_BUILD
+			COMMAND
+				${CMAKE_COMMAND}
+				-E copy
+				"${TINYSPLINE_PHP_SOURCE_DIRECTORY}/${TINYSPLINE_PHP_CMAKE_TARGET}.php"
+				"${TINYSPLINE_PHP_INTERFACE_FILE}")
 	endif()
 
 	# Python
@@ -1316,7 +1413,7 @@ if(${TINYSPLINE_BINDING_REQUESTED})
 				2.7 2.6 2.5 2.4 2.3 2.2 2.1 2.0)
 		elseif(${TINYSPLINE_PYTHON_VERSION} STREQUAL "3")
 			set(Python_ADDITIONAL_VERSIONS
-				3.9 3.8 3.7 3.6 3.5 3.4 3.3 3.2 3.1 3.0)
+				3.11 3.10 3.9 3.8 3.7 3.6 3.5 3.4 3.3 3.2 3.1 3.0)
 		endif()
 		find_package(PythonLibs REQUIRED)
 		if(${TINYSPLINE_PYTHON_VERSION} STREQUAL "2"
@@ -1421,8 +1518,14 @@ tinyspline_set_on_off(TINYSPLINE_WITH_R R_FOUND)
 ###############################################################################
 get_filename_component(TINYSPLINE_LIB_DIR ${TINYSPLINE_OUTPUT_DIRECTORY} NAME)
 
+# CPack
+set(CPACK_DEBIAN_PACKAGE_MAINTAINER ${TINYSPLINE_AUTHOR})
+set(CPACK_PACKAGE_VERSION ${TINYSPLINE_VERSION})
+set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+include(CPack)
+
 # Dub
-file(REMOVE "${CMAKE_BINARY_DIR}/dub.json")
+file(REMOVE "${TINYSPLINE_BINARY_DIR}/dub.json")
 if(${TINYSPLINE_WITH_DLANG})
 	set(TINYSPLINE_DUB_COPY_FILES "\"${TINYSPLINE_LIB_DIR}/*.d\"")
 	set(TINYSPLINE_DUB_COPY_FILES "${TINYSPLINE_DUB_COPY_FILES}\
@@ -1431,10 +1534,8 @@ if(${TINYSPLINE_WITH_DLANG})
 		set(TINYSPLINE_DUB_COPY_FILES "${TINYSPLINE_DUB_COPY_FILES}\
 , \"${TINYSPLINE_LIB_DIR}/${lib}\"")
 	endforeach()
-	configure_file(
-		"${CMAKE_CURRENT_SOURCE_DIR}/pkg/dub.json.in"
-		"${CMAKE_BINARY_DIR}/dub.json"
-		@ONLY)
+	configure_file("pkg/dub.json.in"
+		"${TINYSPLINE_BINARY_DIR}/dub.json" @ONLY)
 endif()
 
 # Luarocks
@@ -1461,18 +1562,26 @@ if(${TINYSPLINE_WITH_LUA})
 		"${TINYSPLINE_LUAROCKS_SPEC}-${TINYSPLINE_VERSION}-1")
 	set(TINYSPLINE_LUAROCKS_SPEC
 		"tinyspline${TINYSPLINE_LUAROCKS_SPEC}.rockspec")
-	configure_file(
-		"${CMAKE_CURRENT_SOURCE_DIR}/pkg/tinyspline.rockspec.in"
-		"${CMAKE_BINARY_DIR}/${TINYSPLINE_LUAROCKS_SPEC}"
-		@ONLY)
+	configure_file("pkg/tinyspline.rockspec.in"
+		"${TINYSPLINE_BINARY_DIR}/${TINYSPLINE_LUAROCKS_SPEC}" @ONLY)
 endif()
 
-# Nuget
-file(REMOVE "${CMAKE_BINARY_DIR}/.nuspec")
-if(${TINYSPLINE_WITH_CSHARP})
+# NuGet/DotNet
+set(TINYSPLINE_NUSPEC_FILE "${TINYSPLINE_BINARY_DIR}/.nuspec")
+file(REMOVE ${TINYSPLINE_NUSPEC_FILE})
+get_filename_component(TINYSPLINE_CSPROJ_FILE
+	${TINYSPLINE_CSHARP_INTERFACE_FILE}
+	NAME)
+string(REPLACE ".dll" ".csproj" TINYSPLINE_CSPROJ_FILE
+	${TINYSPLINE_CSPROJ_FILE})
+set(TINYSPLINE_CSPROJ_FILE
+	"${TINYSPLINE_BINARY_DIR}/${TINYSPLINE_CSPROJ_FILE}")
+file(REMOVE ${TINYSPLINE_CSPROJ_FILE})
+if(DEFINED TINYSPLINE_CSHARP_FRAMEWORK_VERSION)
 	get_filename_component(TINYSPLINE_NUGET_INTERFACE_FILE
 		${TINYSPLINE_CSHARP_INTERFACE_FILE}
 		NAME)
+	find_program(TINYSPLINE_DOTNET_EXECUTABLE dotnet)
 	if(${TINYSPLINE_PLATFORM_NAME} STREQUAL "linux")
 		set(TINYSPLINE_NUGET_RID "linux")
 	elseif(${TINYSPLINE_PLATFORM_NAME} STREQUAL "macosx")
@@ -1482,7 +1591,7 @@ if(${TINYSPLINE_WITH_CSHARP})
 	elseif(${TINYSPLINE_PLATFORM_NAME} STREQUAL "uwp")
 		set(TINYSPLINE_NUGET_RID "win10")
 	else()
-		message(FATAL_ERROR "Unable to determine Nuget RID (platform)")
+		message(FATAL_ERROR "Unable to determine NuGet RID (platform)")
 	endif()
 	if(${TINYSPLINE_PLATFORM_ARCH} STREQUAL "arm")
 		set(TINYSPLINE_NUGET_RID "${TINYSPLINE_NUGET_RID}-arm")
@@ -1493,19 +1602,32 @@ if(${TINYSPLINE_WITH_CSHARP})
 	elseif(${TINYSPLINE_PLATFORM_ARCH} STREQUAL "x86")
 		set(TINYSPLINE_NUGET_RID "${TINYSPLINE_NUGET_RID}-x86")
 	else()
-		message(FATAL_ERROR "Unable to determine Nuget RID (arch)")
+		message(FATAL_ERROR "Unable to determine NuGet RID (arch)")
 	endif()
+	set(TINYSPLINE_NUGET_DEPENDENCIES
+		"<group targetFramework=\".NETFramework${TINYSPLINE_CSHARP_FRAMEWORK_VERSION}\" />")
+	string(REPLACE "." "" TINYSPLINE_CSHARP_FRAMEWORK_NAME
+		${TINYSPLINE_CSHARP_FRAMEWORK_VERSION})
+	set(TINYSPLINE_CSHARP_FRAMEWORK_NAME
+		"net${TINYSPLINE_CSHARP_FRAMEWORK_NAME}")
 	set(TINYSPLINE_NUGET_FILES "<file \
 src=\"${TINYSPLINE_LIB_DIR}/${TINYSPLINE_NUGET_INTERFACE_FILE}\" \
 target=\"lib/${TINYSPLINE_CSHARP_FRAMEWORK_NAME}\" />")
-	if(${TINYSPLINE_PLATFORM_IS_WINDOWS})
+	if(TINYSPLINE_DOTNET_EXECUTABLE)
+		set(TINYSPLINE_NUGET_DEPENDENCIES
+			"${TINYSPLINE_NUGET_DEPENDENCIES}\n\t\t\t<group targetFramework=\".NETStandard2.0\" />")
+		set(TINYSPLINE_NUGET_FILES "${TINYSPLINE_NUGET_FILES}\n\t\t<file \
+src=\"netstandard2.0/${TINYSPLINE_NUGET_INTERFACE_FILE}\" \
+target=\"lib/netstandard2.0\" />")
+	endif()
+	if(${TINYSPLINE_HOST_IS_WINDOWS})
 		set(TINYSPLINE_NUGET_FILES "${TINYSPLINE_NUGET_FILES}\n\t\t<file \
 src=\"${TINYSPLINE_LIB_DIR}\\*${TINYSPLINE_CSHARP_CMAKE_TARGET}*dll\" \
-target=\"runtimes/${TINYSPLINE_NUGET_RID}/lib/native\" />")
+target=\"runtimes/${TINYSPLINE_NUGET_RID}/native\" />")
 	else()
 		set(TINYSPLINE_NUGET_FILES "${TINYSPLINE_NUGET_FILES}\n\t\t<file \
 src=\"${TINYSPLINE_LIB_DIR}/*${TINYSPLINE_CSHARP_CMAKE_TARGET}.*\" \
-target=\"runtimes/${TINYSPLINE_NUGET_RID}/lib/native\" />")
+target=\"runtimes/${TINYSPLINE_NUGET_RID}/native\" />")
 	endif()
 	foreach(lib ${TINYSPLINE_RUNTIME_LIBS})
 		set(TINYSPLINE_NUGET_FILES
@@ -1513,23 +1635,23 @@ target=\"runtimes/${TINYSPLINE_NUGET_RID}/lib/native\" />")
 src=\"${TINYSPLINE_LIB_DIR}/${lib}\" \
 target=\"runtimes/${TINYSPLINE_NUGET_RID}/lib/native\" />")
 	endforeach()
-	configure_file(
-		"${CMAKE_CURRENT_SOURCE_DIR}/pkg/.nuspec.in"
-		"${CMAKE_BINARY_DIR}/.nuspec"
-		@ONLY)
+	configure_file("pkg/.nuspec.in"
+		${TINYSPLINE_NUSPEC_FILE} @ONLY)
+	if(TINYSPLINE_DOTNET_EXECUTABLE)
+		configure_file("pkg/TinySpline.csproj.in"
+			${TINYSPLINE_CSPROJ_FILE} @ONLY)
+	endif()
 endif()
 
 # Maven
-file(REMOVE "${CMAKE_BINARY_DIR}/pom.xml")
+file(REMOVE "${TINYSPLINE_BINARY_DIR}/pom.xml")
 if(${TINYSPLINE_WITH_JAVA})
-	configure_file(
-		"${CMAKE_CURRENT_SOURCE_DIR}/pkg/pom.xml.in"
-		"${CMAKE_BINARY_DIR}/pom.xml"
-		@ONLY)
+	configure_file("pkg/pom.xml.in"
+		"${TINYSPLINE_BINARY_DIR}/pom.xml" @ONLY)
 endif()
 
 # Distutils
-file(REMOVE "${CMAKE_BINARY_DIR}/setup.py")
+file(REMOVE "${TINYSPLINE_BINARY_DIR}/setup.py")
 if(${TINYSPLINE_WITH_PYTHON})
 	get_filename_component(TINYSPLINE_SETUP_INTERFACE_FILE
 		${TINYSPLINE_PYTHON_INTERFACE_FILE}
@@ -1543,14 +1665,12 @@ if(${TINYSPLINE_WITH_PYTHON})
 , \"${TINYSPLINE_LIB_DIR}/${lib}\"")
 	endforeach()
 	set(TINYSPLINE_SETUP_FILE_ARRAY "[${TINYSPLINE_SETUP_FILE_ARRAY}]")
-	configure_file(
-		"${CMAKE_CURRENT_SOURCE_DIR}/pkg/setup.py.in"
-		"${CMAKE_BINARY_DIR}/setup.py"
-		@ONLY)
+	configure_file("pkg/setup.py.in"
+		"${TINYSPLINE_BINARY_DIR}/setup.py" @ONLY)
 endif()
 
 # Gem
-file(REMOVE "${CMAKE_BINARY_DIR}/tinyspline.gemspec")
+file(REMOVE "${TINYSPLINE_BINARY_DIR}/tinyspline.gemspec")
 if(${TINYSPLINE_WITH_RUBY})
 	set(TINYSPLINE_RUBY_REQ_VERSION
 			"${RUBY_VERSION_MAJOR}.${RUBY_VERSION_MINOR}")
@@ -1560,10 +1680,18 @@ if(${TINYSPLINE_WITH_RUBY})
 		set(TINYSPLINE_GEM_FILES "${TINYSPLINE_GEM_FILES} \
 << \"${TINYSPLINE_LIB_DIR}/${lib}\"")
 	endforeach()
-	configure_file(
-		"${CMAKE_CURRENT_SOURCE_DIR}/pkg/tinyspline.gemspec.in"
-		"${CMAKE_BINARY_DIR}/tinyspline.gemspec"
-		@ONLY)
+	configure_file("pkg/tinyspline.gemspec.in"
+		"${TINYSPLINE_BINARY_DIR}/tinyspline.gemspec" @ONLY)
+endif()
+
+# NPM
+file(REMOVE "${TINYSPLINE_BINARY_DIR}/package.json")
+if(${EMSCRIPTEN})
+	set(TINYSPLINE_NPM_FILES
+"\"${TINYSPLINE_LIB_DIR}/${TINYSPLINE_JS_LIBRARY_OUTPUT_NAME}.js\",\
+ \"${TINYSPLINE_LIB_DIR}/${TINYSPLINE_JS_LIBRARY_OUTPUT_NAME}.wasm\"")
+	configure_file("pkg/package.json.in"
+		"${TINYSPLINE_BINARY_DIR}/package.json" @ONLY)
 endif()
 
 
@@ -1571,11 +1699,11 @@ endif()
 ###############################################################################
 ### Restore output directories.
 ###############################################################################
-# First for the generic no-config case (e.g. with MinGW)
+# Multi-config builds (e.g. MSVC)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY_BACKUP})
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_LIBRARY_OUTPUT_DIRECTORY_BACKUP})
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_ARCHIVE_OUTPUT_DIRECTORY_BACKUP})
-# Second, for multi-config builds (e.g. MSVC)
+# Generic no-config case (e.g. MinGW)
 foreach(TINYSPLINE_CONFIG ${CMAKE_CONFIGURATION_TYPES})
 	string(TOUPPER ${TINYSPLINE_CONFIG} TINYSPLINE_CONFIG)
 	set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_${TINYSPLINE_CONFIG}
@@ -1606,25 +1734,27 @@ Platform:
 
 Interface Configuration:
   [C/C++] Shared libraries (default: OFF): ${BUILD_SHARED_LIBS}
-  With single precision  (default: OFF): ${TINYSPLINE_FLOAT_PRECISION}
+  With single precision  (default: OFF):   ${TINYSPLINE_FLOAT_PRECISION}
 
 Compiler Configuration:
-  Compiler:        ${CMAKE_CXX_COMPILER}
-  C flags:         ${TINYSPLINE_SUMMARY_C_FLAGS}
-  C libraries:     ${TINYSPLINE_C_LINK_LIBRARIES}
-  C Definitions:   ${TINYSPLINE_C_DEFINITIONS}
-  C++ flags:       ${TINYSPLINE_SUMMARY_CXX_FLAGS}
-  C++ libraries:   ${TINYSPLINE_CXX_LINK_LIBRARIES}
-  C++ Definitions: ${TINYSPLINE_CXX_DEFINITIONS}
-  Binding flags:   ${TINYSPLINE_SUMMARY_BINDING_FLAGS}
-  Runtime libs:    ${TINYSPLINE_RUNTIME_LIBS}
-  Toolchain file:  ${CMAKE_TOOLCHAIN_FILE}
+  Compiler:            ${CMAKE_CXX_COMPILER}
+  C flags:             ${TINYSPLINE_SUMMARY_C_FLAGS}
+  C libraries:         ${TINYSPLINE_C_LINK_LIBRARIES}
+  C Definitions:       ${TINYSPLINE_C_DEFINITIONS}
+  C++ flags:           ${TINYSPLINE_SUMMARY_CXX_FLAGS}
+  C++ libraries:       ${TINYSPLINE_CXX_LINK_LIBRARIES}
+  C++ Definitions:     ${TINYSPLINE_CXX_DEFINITIONS}
+  Binding flags:       ${TINYSPLINE_SUMMARY_BINDING_FLAGS}
+  Binding Definitions: ${TINYSPLINE_BINDING_CXX_DEFINITIONS}
+  Runtime libs:        ${TINYSPLINE_RUNTIME_LIBS}
+  Toolchain file:      ${CMAKE_TOOLCHAIN_FILE}
 
 Available Interfaces:
   C++:          ${TINYSPLINE_WITH_CXX}
 
   C\#:           ${TINYSPLINE_WITH_CSHARP}
-    Compiler: ${TINYSPLINE_CSHARP_COMPILER}
+    Compiler:  ${CSHARP_COMPILER}
+    Framework: ${TINYSPLINE_CSHARP_FRAMEWORK_VERSION}
 
   D:            ${TINYSPLINE_WITH_DLANG}
 

@@ -1,284 +1,281 @@
-#include <stdlib.h>
-#include <tinyspline.h>
-#include "CuTest.h"
-
-#define EPSILON 0.0001
+#include <testutils.h>
 
 void set_knots_custom_interval(CuTest *tc)
 {
+	___SETUP___
 	tsBSpline spline = ts_bspline_init();
-	tsReal *knots = NULL;
-	tsStatus status;
+	tsReal knots[11], *result = NULL;
 
-	TS_TRY(try, status.code, &status)
-		TS_CALL(try, status.code, ts_bspline_new(
-			7, 2, 3, TS_OPENED, &spline, &status))
+	___GIVEN___
+	knots[0] = (tsReal) -2.0;
+	knots[1] = (tsReal) -1.0;
+	knots[2] = (tsReal) -1.0;
+	knots[3] = (tsReal) -0.5;
+	knots[4] = (tsReal)  1.25;
+	knots[5] = (tsReal)  1.5;
+	knots[6] = (tsReal)  1.75;
+	knots[7] = (tsReal)  2.0;
+	knots[8] = (tsReal)  3.0;
+	knots[9] = (tsReal)  4.0;
+	knots[10] = (tsReal) 7.0;
 
-		/* Set knots. */
-		TS_CALL(try, status.code, ts_bspline_knots(
-			&spline, &knots, &status))
-		knots[0]  = -2.f;
-		knots[1]  = -1.f;
-		knots[2]  = -1.f;
-		knots[3]  = -0.5f;
-		knots[4]  =  1.25f;
-		knots[5]  =  1.5f;
-		knots[6]  =  1.75f;
-		knots[7]  =  2.f;
-		knots[8]  =  3.f;
-		knots[9]  =  4.f;
-		knots[10] =  7.f;
-		TS_CALL(try, status.code, ts_bspline_set_knots(
-			&spline, knots, &status))
-		free(knots);
-		knots = NULL;
+	C(ts_bspline_new(7, 2, 3, TS_OPENED, &spline, &status))
 
-		/* Check knots. */
-		TS_CALL(try, status.code, ts_bspline_knots(
-			&spline, &knots, &status))
-		CuAssertDblEquals(tc, -2.f,   knots[0],  EPSILON);
-		CuAssertDblEquals(tc, -1.f,   knots[1],  EPSILON);
-		CuAssertDblEquals(tc, -1.f,   knots[2],  EPSILON);
-		CuAssertDblEquals(tc, -0.5f,  knots[3],  EPSILON);
-		CuAssertDblEquals(tc,  1.25f, knots[4],  EPSILON);
-		CuAssertDblEquals(tc,  1.5f,  knots[5],  EPSILON);
-		CuAssertDblEquals(tc,  1.75f, knots[6],  EPSILON);
-		CuAssertDblEquals(tc,  2.f,   knots[7],  EPSILON);
-		CuAssertDblEquals(tc,  3.f,   knots[8],  EPSILON);
-		CuAssertDblEquals(tc,  4.f,   knots[9],  EPSILON);
-		CuAssertDblEquals(tc,  7.f,   knots[10], EPSILON);
-	TS_CATCH(status.code)
-		CuFail(tc, status.message);
-	TS_FINALLY
-		ts_bspline_free(&spline);
-		free(knots);
-	TS_END_TRY
+	___WHEN___
+	C(ts_bspline_set_knots( &spline, knots, &status))
+
+	___THEN___
+	C(ts_bspline_knots( &spline, &result, &status))
+
+	CuAssertTrue(tc, knots != result);
+	CuAssertDblEquals(tc, -2.0,  result[0],  TS_KNOT_EPSILON);
+	CuAssertDblEquals(tc, -1.0,  result[1],  TS_KNOT_EPSILON);
+	CuAssertDblEquals(tc, -1.0,  result[2],  TS_KNOT_EPSILON);
+	CuAssertDblEquals(tc, -0.5,  result[3],  TS_KNOT_EPSILON);
+	CuAssertDblEquals(tc,  1.25, result[4],  TS_KNOT_EPSILON);
+	CuAssertDblEquals(tc,  1.5,  result[5],  TS_KNOT_EPSILON);
+	CuAssertDblEquals(tc,  1.75, result[6],  TS_KNOT_EPSILON);
+	CuAssertDblEquals(tc,  2.0,  result[7],  TS_KNOT_EPSILON);
+	CuAssertDblEquals(tc,  3.0,  result[8],  TS_KNOT_EPSILON);
+	CuAssertDblEquals(tc,  4.0,  result[9],  TS_KNOT_EPSILON);
+	CuAssertDblEquals(tc,  7.0,  result[10], TS_KNOT_EPSILON);
+
+	___TEARDOWN___
+	ts_bspline_free(&spline);
+	free(result);
 }
 
 void set_knots_decreasing_knot_vector(CuTest *tc)
 {
+	___SETUP___
 	tsBSpline spline = ts_bspline_init();
-	tsReal *knots = NULL;
-	tsStatus status;
+	tsReal knots[6], *result = NULL;
+	tsError err = TS_SUCCESS;
 
-	TS_TRY(try, status.code, &status)
-		TS_CALL(try, status.code, ts_bspline_new(
-			3, 2, 2, TS_CLAMPED, &spline, &status))
+	___GIVEN___
+	knots[0] = (tsReal) 1.0;
+	knots[1] = (tsReal) 1.0;
+	knots[2] = (tsReal) 2.0;
+	knots[3] = (tsReal) 2.0;
+	knots[4] = (tsReal) 1.0;
+	knots[5] = (tsReal) 3.0;
 
-		/* Set knots. */
-		TS_CALL(try, status.code, ts_bspline_knots(
-			&spline, &knots, &status))
-		knots[0]  = 1.f;
-		knots[1]  = 1.f;
-		knots[2]  = 2.f;
-		knots[3]  = 2.f;
-		knots[4]  = 1.f;
-		knots[5]  = 3.f;
-		CuAssertIntEquals(tc, TS_KNOTS_DECR,
-			ts_bspline_set_knots(&spline, knots, NULL));
-		free(knots);
-		knots = NULL;
+	C(ts_bspline_new(3, 2, 2, TS_CLAMPED, &spline, &status))
+	CuAssertIntEquals(tc, TS_SUCCESS, err);
 
-		/* Check if knots changed. */
-		TS_CALL(try, status.code, ts_bspline_knots(
-			&spline, &knots, &status))
-		CuAssertDblEquals(tc, TS_DOMAIN_DEFAULT_MIN,
-			knots[0], EPSILON);
-		CuAssertDblEquals(tc, TS_DOMAIN_DEFAULT_MIN,
-			knots[1], EPSILON);
-		CuAssertDblEquals(tc, TS_DOMAIN_DEFAULT_MIN,
-			knots[2], EPSILON);
-		CuAssertDblEquals(tc, TS_DOMAIN_DEFAULT_MAX,
-			knots[3], EPSILON);
-		CuAssertDblEquals(tc, TS_DOMAIN_DEFAULT_MAX,
-			knots[4], EPSILON);
-		CuAssertDblEquals(tc, TS_DOMAIN_DEFAULT_MAX,
-			knots[5], EPSILON);
-	TS_CATCH(status.code)
-		CuFail(tc, status.message);
-	TS_FINALLY
-		ts_bspline_free(&spline);
-		free(knots);
-	TS_END_TRY
+	___WHEN___
+	err = ts_bspline_set_knots(&spline, knots, NULL);
+
+	___THEN___
+	CuAssertIntEquals(tc, TS_KNOTS_DECR, err);
+
+	/* Check if knots changed. */
+	C(ts_bspline_knots(&spline, &result, &status))
+	CuAssertTrue(tc, knots != result);
+	CuAssertDblEquals(tc,
+		TS_DOMAIN_DEFAULT_MIN,
+		result[0],
+		TS_KNOT_EPSILON);
+	CuAssertDblEquals(tc,
+		TS_DOMAIN_DEFAULT_MIN,
+		result[1],
+		TS_KNOT_EPSILON);
+	CuAssertDblEquals(tc,
+		TS_DOMAIN_DEFAULT_MIN,
+		result[2],
+		TS_KNOT_EPSILON);
+	CuAssertDblEquals(tc,
+		TS_DOMAIN_DEFAULT_MAX,
+		result[3],
+		TS_KNOT_EPSILON);
+	CuAssertDblEquals(tc,
+		TS_DOMAIN_DEFAULT_MAX,
+		result[4],
+		TS_KNOT_EPSILON);
+	CuAssertDblEquals(tc,
+		TS_DOMAIN_DEFAULT_MAX,
+		result[5],
+		TS_KNOT_EPSILON);
+
+	___TEARDOWN___
+	ts_bspline_free(&spline);
+	free(result);
 }
 
 void set_knots_exceeding_multiplicity(CuTest *tc)
 {
+	___SETUP___
 	tsBSpline spline = ts_bspline_init();
-	tsReal *knots = NULL;
-	tsStatus status;
+	tsReal knots[6], *result = NULL;
+	tsError err = TS_SUCCESS;
 
-	TS_TRY(try, status.code, &status)
-		TS_CALL(try, status.code, ts_bspline_new(
-			3, 2, 2, TS_CLAMPED, &spline, &status))
+	___GIVEN___
+	knots[0] = (tsReal) 2.0;
+	knots[1] = (tsReal) 2.0;
+	knots[2] = (tsReal) 2.0;
+	knots[3] = (tsReal) 2.0;
+	knots[4] = (tsReal) 3.0;
+	knots[5] = (tsReal) 3.0;
 
-		/* Set knots. */
-		TS_CALL(try, status.code, ts_bspline_knots(
-			&spline, &knots, &status))
-		knots[0]  = 2.f;
-		knots[1]  = 2.f;
-		knots[2]  = 2.f;
-		knots[3]  = 2.f;
-		knots[4]  = 3.f;
-		knots[5]  = 3.f;
-		CuAssertIntEquals(tc, TS_MULTIPLICITY,
-			ts_bspline_set_knots(&spline, knots, NULL));
-		free(knots);
-		knots = NULL;
+	C(ts_bspline_new(3, 2, 2, TS_CLAMPED, &spline, &status))
+	CuAssertIntEquals(tc, TS_SUCCESS, err);
 
-		/* Check if knots changed. */
-		TS_CALL(try, status.code, ts_bspline_knots(
-			&spline, &knots, &status))
-		CuAssertDblEquals(tc, TS_DOMAIN_DEFAULT_MIN,
-			knots[0], EPSILON);
-		CuAssertDblEquals(tc, TS_DOMAIN_DEFAULT_MIN,
-			knots[1], EPSILON);
-		CuAssertDblEquals(tc, TS_DOMAIN_DEFAULT_MIN,
-			knots[2], EPSILON);
-		CuAssertDblEquals(tc, TS_DOMAIN_DEFAULT_MAX,
-			knots[3], EPSILON);
-		CuAssertDblEquals(tc, TS_DOMAIN_DEFAULT_MAX,
-			knots[4], EPSILON);
-		CuAssertDblEquals(tc, TS_DOMAIN_DEFAULT_MAX,
-			knots[5], EPSILON);
-	TS_CATCH(status.code)
-		CuFail(tc, status.message);
-	TS_FINALLY
-		ts_bspline_free(&spline);
-		free(knots);
-	TS_END_TRY
+	___WHEN___
+	err = ts_bspline_set_knots(&spline, knots, NULL);
+
+	___THEN___
+	CuAssertIntEquals(tc, TS_MULTIPLICITY, err);
+
+	/* Check if knots changed. */
+	C(ts_bspline_knots(&spline, &result, &status))
+	CuAssertTrue(tc, knots != result);
+	CuAssertDblEquals(tc,
+			  TS_DOMAIN_DEFAULT_MIN,
+			  result[0],
+			  TS_KNOT_EPSILON);
+	CuAssertDblEquals(tc,
+			  TS_DOMAIN_DEFAULT_MIN,
+			  result[1],
+			  TS_KNOT_EPSILON);
+	CuAssertDblEquals(tc,
+			  TS_DOMAIN_DEFAULT_MIN,
+			  result[2],
+			  TS_KNOT_EPSILON);
+	CuAssertDblEquals(tc,
+			  TS_DOMAIN_DEFAULT_MAX,
+			  result[3],
+			  TS_KNOT_EPSILON);
+	CuAssertDblEquals(tc,
+			  TS_DOMAIN_DEFAULT_MAX,
+			  result[4],
+			  TS_KNOT_EPSILON);
+	CuAssertDblEquals(tc,
+			  TS_DOMAIN_DEFAULT_MAX,
+			  result[5],
+			  TS_KNOT_EPSILON);
+
+	___TEARDOWN___
+	ts_bspline_free(&spline);
+	free(result);
 }
 
 void set_knot_at(CuTest *tc)
 {
+	___SETUP___
 	tsBSpline spline = ts_bspline_init();
-	tsReal knot;
-	tsStatus status;
+	tsReal knot, min, max, one = (tsReal) 1;
 
-	TS_TRY(try, status.code, &status)
-		TS_CALL(try, status.code, ts_bspline_new(
-			2, 1, 1, TS_OPENED, &spline, &status))
+	___GIVEN___
+	C(ts_bspline_new(2, 1, 1, TS_OPENED, &spline, &status))
+	ts_bspline_domain(&spline, &min, &max);
 
-		/* Check default knots. */
-		TS_CALL(try, status.code, ts_bspline_knot_at(
-			&spline, 0, &knot, &status))
-		CuAssertDblEquals(tc, TS_DOMAIN_DEFAULT_MIN, knot, EPSILON);
-		TS_CALL(try, status.code, ts_bspline_knot_at(
-			&spline, 3, &knot, &status))
-		CuAssertDblEquals(tc, TS_DOMAIN_DEFAULT_MAX, knot, EPSILON);
+	___WHEN___ /* 1 */
+	C(ts_bspline_set_knot_at(&spline, 0, min - one, &status))
 
-		/* Set and check custom knot at index 0. */
-		TS_CALL(try, status.code, ts_bspline_set_knot_at(
-			&spline, 0, TS_DOMAIN_DEFAULT_MIN - 1, &status))
-		TS_CALL(try, status.code, ts_bspline_knot_at(
-			&spline, 0, &knot, &status))
-		CuAssertDblEquals(tc, TS_DOMAIN_DEFAULT_MIN - 1,
-			knot, EPSILON);
+	___THEN___ /* 1 */
+	C(ts_bspline_knot_at(&spline, 0, &knot, &status))
+	CuAssertDblEquals(tc, min - one, knot, TS_KNOT_EPSILON);
 
-		/* Set and check custom knot at index 3. */
-		TS_CALL(try, status.code, ts_bspline_set_knot_at(
-			&spline, 3, TS_DOMAIN_DEFAULT_MAX + 1, &status))
-		TS_CALL(try, status.code, ts_bspline_knot_at(
-			&spline, 3, &knot, &status))
-		CuAssertDblEquals(tc, TS_DOMAIN_DEFAULT_MAX + 1,
-			knot, EPSILON);
-	TS_CATCH(status.code)
-		CuFail(tc, status.message);
-	TS_FINALLY
-		ts_bspline_free(&spline);
-	TS_END_TRY
+	___WHEN___ /* 2 */
+	C(ts_bspline_set_knot_at(&spline, 3, max + one, &status))
+
+	___THEN___ /* 2 */
+	C(ts_bspline_knot_at(&spline, 3, &knot, &status))
+	CuAssertDblEquals(tc, max + one, knot, TS_KNOT_EPSILON);
+
+	___TEARDOWN___
+	ts_bspline_free(&spline);
 }
 
 void set_knot_at_invalid_index(CuTest *tc)
 {
+	___SETUP___
 	tsBSpline spline = ts_bspline_init();
-	tsReal knot;
-	tsStatus status;
+	tsReal knot, min, max, one = (tsReal) 1.0;
+	tsError err = TS_SUCCESS;
 
-	TS_TRY(try, status.code, &status)
-		TS_CALL(try, status.code, ts_bspline_new(
-			1, 2, 0, TS_CLAMPED, &spline, &status))
+	___GIVEN___
+	C(ts_bspline_new(1, 2, 0, TS_CLAMPED, &spline, &status))
+	ts_bspline_domain(&spline, &min, &max);
+	CuAssertIntEquals(tc, TS_SUCCESS, err);
 
-		/* Set knot at invalid index 2 and check if knots changed. */
-		CuAssertIntEquals(tc, TS_INDEX_ERROR, ts_bspline_set_knot_at(
-			&spline, 2, TS_DOMAIN_DEFAULT_MAX + 1, &status));
-		TS_CALL(try, status.code, ts_bspline_knot_at(
-			&spline, 0, &knot, &status))
-		CuAssertDblEquals(tc, TS_DOMAIN_DEFAULT_MIN, knot, EPSILON);
-		TS_CALL(try, status.code, ts_bspline_knot_at(
-			&spline, 1, &knot, &status))
-		CuAssertDblEquals(tc, TS_DOMAIN_DEFAULT_MAX, knot, EPSILON);
+	___WHEN___ /* 1 */   /* off-by-one */
+	err = ts_bspline_set_knot_at(&spline, 2, max + one, &status);
 
-		/* Set knot at invalid index 10 and check if knots changed. */
-		CuAssertIntEquals(tc, TS_INDEX_ERROR, ts_bspline_set_knot_at(
-			&spline, 10, TS_DOMAIN_DEFAULT_MAX + 1, &status));
-		TS_CALL(try, status.code, ts_bspline_knot_at(
-			&spline, 0, &knot, &status))
-		CuAssertDblEquals(tc, TS_DOMAIN_DEFAULT_MIN, knot, EPSILON);
-		TS_CALL(try, status.code, ts_bspline_knot_at(
-			&spline, 1, &knot, &status))
-		CuAssertDblEquals(tc, TS_DOMAIN_DEFAULT_MAX, knot, EPSILON);
-	TS_CATCH(status.code)
-		CuFail(tc, status.message);
-	TS_FINALLY
-		ts_bspline_free(&spline);
-	TS_END_TRY
+	___THEN___ /* 1 */
+	CuAssertIntEquals(tc, TS_INDEX_ERROR, err);
+	C(ts_bspline_knot_at(&spline, 0, &knot, &status))
+	CuAssertDblEquals(tc, min, knot, TS_KNOT_EPSILON);
+	C(ts_bspline_knot_at(&spline, 1, &knot, &status))
+	CuAssertDblEquals(tc, max, knot, TS_KNOT_EPSILON);
+
+	err = TS_SUCCESS; /* restore */
+
+	___WHEN___ /* 2 */   /* off-by-many */
+	CuAssertIntEquals(tc, TS_SUCCESS, err);
+	err = ts_bspline_set_knot_at(&spline, 10, max + one, &status);
+
+	___THEN___ /* 2 */
+	CuAssertIntEquals(tc, TS_INDEX_ERROR, err);
+	C(ts_bspline_knot_at(&spline, 0, &knot, &status))
+	CuAssertDblEquals(tc, min, knot, TS_KNOT_EPSILON);
+	C(ts_bspline_knot_at(&spline, 1, &knot, &status))
+	CuAssertDblEquals(tc, max, knot, TS_KNOT_EPSILON);
+
+	___TEARDOWN___
+	ts_bspline_free(&spline);
 }
 
 void set_knot_at_decreasing_knot_vector(CuTest *tc)
 {
+	___SETUP___
 	tsBSpline spline = ts_bspline_init();
-	tsReal knot;
-	tsStatus status;
+	tsReal knot, min, max, one = (tsReal) 1.0;
+	tsError err = TS_SUCCESS;
 
-	TS_TRY(try, status.code, &status)
-		TS_CALL(try, status.code, ts_bspline_new(
-			1, 2, 0, TS_CLAMPED, &spline, &status))
+	___GIVEN___
+	C(ts_bspline_new(1, 2, 0, TS_CLAMPED, &spline, &status))
+	ts_bspline_domain(&spline, &min, &max);
+	CuAssertIntEquals(tc, TS_SUCCESS, err);
 
-		/* Set knot. */
-		CuAssertIntEquals(tc, TS_KNOTS_DECR, ts_bspline_set_knot_at(
-			&spline, 1, TS_DOMAIN_DEFAULT_MIN - 1, &status));
+	___WHEN___
+	err = ts_bspline_set_knot_at( &spline, 1, min - one, &status);
 
-		/* Check if knots changed. */
-		TS_CALL(try, status.code, ts_bspline_knot_at(
-			&spline, 0, &knot, &status))
-		CuAssertDblEquals(tc, TS_DOMAIN_DEFAULT_MIN, knot, EPSILON);
-		TS_CALL(try, status.code, ts_bspline_knot_at(
-			&spline, 1, &knot, &status))
-		CuAssertDblEquals(tc, TS_DOMAIN_DEFAULT_MAX, knot, EPSILON);
-	TS_CATCH(status.code)
-		CuFail(tc, status.message);
-	TS_FINALLY
-		ts_bspline_free(&spline);
-	TS_END_TRY
+	___THEN___
+	CuAssertIntEquals(tc, TS_KNOTS_DECR, err);
+	C(ts_bspline_knot_at(&spline, 0, &knot, &status))
+	CuAssertDblEquals(tc, min, knot, TS_KNOT_EPSILON);
+	C(ts_bspline_knot_at(&spline, 1, &knot, &status))
+	CuAssertDblEquals(tc, max, knot, TS_KNOT_EPSILON);
+
+	___TEARDOWN___
+	ts_bspline_free(&spline);
 }
 
 void set_knot_at_exceeding_multiplicity(CuTest *tc)
 {
+	___SETUP___
 	tsBSpline spline = ts_bspline_init();
-	tsReal knot;
-	tsStatus status;
+	tsReal knot, min, max;
+	tsError err = TS_SUCCESS;
 
-	TS_TRY(try, status.code, &status)
-		TS_CALL(try, status.code, ts_bspline_new(
-			1, 2, 0, TS_CLAMPED, &spline, &status))
+	___GIVEN___
+	C(ts_bspline_new(1, 2, 0, TS_CLAMPED, &spline, &status))
+	ts_bspline_domain(&spline, &min, &max);
+	CuAssertIntEquals(tc, TS_SUCCESS, err);
 
-		/* Set knot. */
-		CuAssertIntEquals(tc, TS_MULTIPLICITY, ts_bspline_set_knot_at(
-			&spline, 1, TS_DOMAIN_DEFAULT_MIN, &status));
+	___WHEN___
+	err = ts_bspline_set_knot_at(&spline, 1, min, &status);
 
-		/* Check if knots changed. */
-		TS_CALL(try, status.code, ts_bspline_knot_at(
-			&spline, 0, &knot, &status))
-		CuAssertDblEquals(tc, TS_DOMAIN_DEFAULT_MIN, knot, EPSILON);
-		TS_CALL(try, status.code, ts_bspline_knot_at(
-			&spline, 1, &knot, &status))
-		CuAssertDblEquals(tc, TS_DOMAIN_DEFAULT_MAX, knot, EPSILON);
-	TS_CATCH(status.code)
-		CuFail(tc, status.message);
-	TS_FINALLY
-		ts_bspline_free(&spline);
-	TS_END_TRY
+	___THEN___
+	CuAssertIntEquals(tc, TS_MULTIPLICITY, err);
+	C(ts_bspline_knot_at(&spline, 0, &knot, &status))
+	CuAssertDblEquals(tc, min, knot, TS_KNOT_EPSILON);
+	C(ts_bspline_knot_at(&spline, 1, &knot, &status))
+	CuAssertDblEquals(tc, max, knot, TS_KNOT_EPSILON);
+
+	___TEARDOWN___
+	ts_bspline_free(&spline);
 }
 
 CuSuite* get_set_knots_suite()

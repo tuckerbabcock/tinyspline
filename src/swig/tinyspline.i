@@ -88,6 +88,79 @@
 	std::vector<tinyspline::real>,
 	result,
 	result);
+%attributeval(tinyspline::Frame,
+	tinyspline::Vec3,
+	position,
+	position);
+%attributeval(tinyspline::Frame,
+	tinyspline::Vec3,
+	tangent,
+	tangent);
+%attributeval(tinyspline::Frame,
+	tinyspline::Vec3,
+	normal,
+	normal);
+%attributeval(tinyspline::Frame,
+	tinyspline::Vec3,
+	binormal,
+	binormal);
+%attributeval(tinyspline::Morphism,
+	tinyspline::BSpline,
+	origin,
+	origin);
+%attributeval(tinyspline::Morphism,
+	tinyspline::BSpline,
+	target,
+	target);
+%attribute(tinyspline::Morphism,
+	tinyspline::real,
+	epsilon,
+	epsilon);
+%attribute(tinyspline::Vec2,
+	tinyspline::real,
+	x,
+	x,
+	setX);
+%attribute(tinyspline::Vec2,
+	tinyspline::real,
+	y,
+	y,
+	setY);
+%attribute(tinyspline::Vec3,
+	tinyspline::real,
+	x,
+	x,
+	setX);
+%attribute(tinyspline::Vec3,
+	tinyspline::real,
+	y,
+	y,
+	setY);
+%attribute(tinyspline::Vec3,
+	tinyspline::real,
+	z,
+	z,
+	setZ);
+%attribute(tinyspline::Vec4,
+	tinyspline::real,
+	x,
+	x,
+	setX);
+%attribute(tinyspline::Vec4,
+	tinyspline::real,
+	y,
+	y,
+	setY);
+%attribute(tinyspline::Vec4,
+	tinyspline::real,
+	z,
+	z,
+	setZ);
+%attribute(tinyspline::Vec4,
+	tinyspline::real,
+	w,
+	w,
+	setW);
 #endif
 
 // Make strings directly accessible in target language.
@@ -97,9 +170,10 @@
 %ignore tsError;
 %ignore tsStatus;
 %ignore tsDeBoorNet;
-%ignore tinyspline::DeBoorNet::data;
+%ignore tinyspline::DeBoorNet::DeBoorNet(DeBoorNet &&);
 %ignore tsBSpline;
-%ignore tinyspline::BSpline::data;
+%ignore tinyspline::BSpline::BSpline(BSpline &&);
+%ignore tinyspline::FrameSeq::FrameSeq(FrameSeq &&);
 
 // Rename exported enums and enum values.
 %rename(BSplineType) tsBSplineType;

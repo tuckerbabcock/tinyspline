@@ -4,13 +4,36 @@
 %ignore tinyspline::BSpline::operator=;
 %ignore tinyspline::DeBoorNet::operator=;
 %ignore tinyspline::Domain::operator=;
+%ignore tinyspline::Frame::operator=;
+%ignore tinyspline::FrameSeq::operator=;
+%ignore tinyspline::Morphism::operator();
+%ignore tinyspline::Vec2::operator=;
+%ignore tinyspline::Vec2::operator+;
+%ignore tinyspline::Vec2::operator-;
+%ignore tinyspline::Vec2::operator*;
+%ignore tinyspline::Vec3::operator=;
+%ignore tinyspline::Vec3::operator+;
+%ignore tinyspline::Vec3::operator-;
+%ignore tinyspline::Vec3::operator*;
+%ignore tinyspline::Vec4::operator=;
+%ignore tinyspline::Vec4::operator+;
+%ignore tinyspline::Vec4::operator-;
+%ignore tinyspline::Vec4::operator*;
 
 %rename (string) tinyspline::BSpline::toString;
 %rename (string) tinyspline::DeBoorNet::toString;
 %rename (string) tinyspline::Domain::toString;
+%rename (string) tinyspline::Frame::toString;
+%rename (string) tinyspline::FrameSeq::toString;
+%rename (string) tinyspline::Morphism::toString;
+%rename (string) tinyspline::Vec2::toString;
+%rename (string) tinyspline::Vec3::toString;
+%rename (string) tinyspline::Vec4::toString;
 
 %insert(cgo_comment_typedefs) %{
-#cgo LDFLAGS: -L${SRCDIR} -lm -lstdc++ -ltinysplinego
+#cgo !windows LDFLAGS: -L${SRCDIR} -lm -lstdc++ -ltinysplinego
+#cgo windows,!stdcxxshared LDFLAGS: -L${SRCDIR} -ltinysplinego -Wl,-Bstatic -lstdc++
+#cgo windows,stdcxxshared LDFLAGS: -L${SRCDIR} -lstdc++-6 -ltinysplinego
 %}
 
 // Simplifies the API (no type cast required).

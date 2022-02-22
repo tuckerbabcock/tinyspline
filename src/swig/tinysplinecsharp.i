@@ -4,10 +4,82 @@
 %ignore tinyspline::BSpline::operator=;
 %ignore tinyspline::DeBoorNet::operator=;
 %ignore tinyspline::Domain::operator=;
+%ignore tinyspline::Frame::operator=;
+%ignore tinyspline::FrameSeq::operator=;
+%ignore tinyspline::Morphism::operator();
+
+%ignore tinyspline::Vec2::operator=;
+%ignore tinyspline::Vec2::operator+;
+%ignore tinyspline::Vec2::operator-;
+%ignore tinyspline::Vec2::operator*;
+
+%typemap(cscode,noblock=1) tinyspline::Vec2 {
+	public static Vec2 operator+(Vec2 a, Vec2 b)
+	{ return a.Add(b); }
+
+	public static Vec2 operator-(Vec2 a, Vec2 b)
+	{ return a.Subtract(b); }
+
+#ifndef TINYSPLINE_FLOAT_PRECISION
+	public static Vec2 operator*(Vec2 vec, double val)
+	{ return vec.Multiply(val); }
+#endif
+
+	public static Vec2 operator*(Vec2 vec, float val)
+	{ return vec.Multiply(val); }
+}
+
+%ignore tinyspline::Vec3::operator=;
+%ignore tinyspline::Vec3::operator+;
+%ignore tinyspline::Vec3::operator-;
+%ignore tinyspline::Vec3::operator*;
+
+%typemap(cscode,noblock=1) tinyspline::Vec3 {
+	public static Vec3 operator+(Vec3 a, Vec3 b)
+	{ return a.Add(b); }
+
+	public static Vec3 operator-(Vec3 a, Vec3 b)
+	{ return a.Subtract(b); }
+
+#ifndef TINYSPLINE_FLOAT_PRECISION
+	public static Vec3 operator*(Vec3 vec, double val)
+	{ return vec.Multiply(val); }
+#endif
+
+	public static Vec3 operator*(Vec3 vec, float val)
+	{ return vec.Multiply(val); }
+}
+
+%ignore tinyspline::Vec4::operator=;
+%ignore tinyspline::Vec4::operator+;
+%ignore tinyspline::Vec4::operator-;
+%ignore tinyspline::Vec4::operator*;
+
+%typemap(cscode,noblock=1) tinyspline::Vec4 {
+	public static Vec4 operator+(Vec4 a, Vec4 b)
+	{ return a.Add(b); }
+
+	public static Vec4 operator-(Vec4 a, Vec4 b)
+	{ return a.Subtract(b); }
+
+#ifndef TINYSPLINE_FLOAT_PRECISION
+	public static Vec4 operator*(Vec4 vec, double val)
+	{ return vec.Multiply(val); }
+#endif
+
+	public static Vec4 operator*(Vec4 vec, float val)
+	{ return vec.Multiply(val); }
+}
 
 %csmethodmodifiers tinyspline::BSpline::toString "public override";
 %csmethodmodifiers tinyspline::DeBoorNet::toString "public override";
 %csmethodmodifiers tinyspline::Domain::toString "public override";
+%csmethodmodifiers tinyspline::Frame::toString "public override";
+%csmethodmodifiers tinyspline::FrameSeq::toString "public override";
+%csmethodmodifiers tinyspline::Morphism::toString "public override";
+%csmethodmodifiers tinyspline::Vec2::toString "public override";
+%csmethodmodifiers tinyspline::Vec3::toString "public override";
+%csmethodmodifiers tinyspline::Vec4::toString "public override";
 
 // Capitalize first character of methods and properties.
 %rename("%(camelcase)s", %$ismember, notregexmatch$name=

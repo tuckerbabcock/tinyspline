@@ -1,4 +1,4 @@
-name: CI
+name: Continuous Integration
 
 on: [push]
 
@@ -17,15 +17,19 @@ jobs:
     steps:
     - uses: actions/checkout@v2
 
+    - name: Install System Tools
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt update -y
+        sudo apt install -y valgrind
+
     - name: Create Build Environment
       run: cmake -E make_directory ${{runner.workspace}}/build
 
     - name: Configure CMake
       shell: bash
       working-directory: ${{runner.workspace}}/build
-      # Note the current convention is to use the -S and -B options here to specify source 
-      # and build directories, but this is only available with CMake 3.13 and higher.  
-      # The CMake binaries on the Github Actions machines are (as of this writing) 3.12
       run: cmake $GITHUB_WORKSPACE -DCMAKE_BUILD_TYPE=$BUILD_TYPE -DBUILD_SHARED_LIBS=${{ matrix.shared }} -DTINYSPLINE_FLOAT_PRECISION=${{ matrix.float }}
 
     - name: Configure Installation
@@ -50,10 +54,16 @@ jobs:
       shell: bash
       run: ctest -C $BUILD_TYPE
 
+    - name: Memory Check
+      if: runner.os == 'Linux'
+      working-directory: ${{runner.workspace}}/build
+      shell: bash
+      run: cmake --build . --target memcheck --config $BUILD_TYPE
+
     - name: Install
       working-directory: ${{runner.workspace}}/build
       shell: bash
-      run: cmake --build . --target install
+      run: cmake --build . --target install --config $BUILD_TYPE
 
     - name: Test CMake Installation
       shell: bash
@@ -65,8 +75,8 @@ jobs:
         else
             cmake -DCMAKE_PREFIX_PATH=~/tinyspline ..
         fi
-        cmake --build .
-        ctest
+        cmake --build . --config $BUILD_TYPE
+        ctest -C $BUILD_TYPE
 
     - name: Test Pkg-config Installation
       shell: bash
@@ -83,7 +93,7 @@ jobs:
     runs-on: windows-latest
     strategy:
       matrix:
-        python: [2.7, 3.5, 3.6, 3.7, 3.8, 3.9]
+        python: ["2.7", "3.5", "3.6", "3.7", "3.8", "3.9", "3.10"]
 
     steps:
     - uses: actions/checkout@v2
@@ -147,7 +157,7 @@ jobs:
       shell: bash
       run: |
         cmake --build . --config $BUILD_TYPE
-        nuget pack
+        dotnet pack *.csproj
 
     - name: Deploy
       uses: actions/upload-artifact@v2
@@ -155,3 +165,74 @@ jobs:
         name: uwp_${{ matrix.arch }}
         path: ${{runner.workspace}}/build/*.nupkg
         if-no-files-found: error
+
+  package:
+    needs: [python, uwp]
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v2
+
+    - name: Build Packages
+      shell: bash
+      run: |
+        cd $GITHUB_WORKSPACE/tools/ci
+        ./build.sh
+
+    - name: Download Packages
+      uses: actions/download-artifact@v2
+      with:
+        path: tools/ci/build/actions
+
+    - name: Prepare Downloaded Packages
+      shell: bash
+      run: |
+        cd $GITHUB_WORKSPACE/tools/ci/build
+        find actions -name '*.whl' -exec cp {} windows64 \;
+
+    - name: Create Releases
+      shell: bash
+      run: |
+        sudo apt-get install luarocks
+        cd $GITHUB_WORKSPACE/tools/ci
+        ./package.sh
+
+    - name: Deploy
+      uses: actions/upload-artifact@v2
+      with:
+        name: tinyspline
+        path: ${{runner.workspace}}/${{github.event.repository.name}}/tools/ci/tinyspline/
+        if-no-files-found: error
+
+  test-python:
+    needs: [package]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["2.7", "3.5", "3.6", "3.7", "3.8", "3.9"]
+
+    steps:
+    - uses: actions/checkout@v2
+    - uses: actions/setup-python@v2
+      with:
+        python-version: ${{ matrix.python }}
+
+    - name: Download Packages
+      uses: actions/download-artifact@v2
+      with:
+        path: packages
+
+    - name: Install Package
+      shell: bash
+      run: |
+        cd $GITHUB_WORKSPACE/packages/tinyspline
+        if [ "$RUNNER_OS" == "Linux" ]; then
+            find . -name "*$(python -c "import platform; print(''.join(platform.python_version_tuple()[0:2]))")*linux*.whl" -exec python -m pip install {} \;
+        elif [ "$RUNNER_OS" == "Windows" ]; then
+            find . -name "*$(python -c "import platform; print(''.join(platform.python_version_tuple()[0:2]))")*win*.whl" -exec python -m pip install {} \;
+        fi
+
+    - name: Run Tests
+      shell: bash
+      run: python $GITHUB_WORKSPACE/test/python/tests.py
