@@ -4,9 +4,16 @@ project(tinyspline)
 # Turn on folders
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
-option(TINYSPLINE_BUILD_EXAMPLES "Build TinySpline examples." ON)
-option(TINYSPLINE_BUILD_TESTS "Build TinySpline tests." ON)
-option(TINYSPLINE_BUILD_DOCS "Build TinySpline documentation." ON)
+# check if tinyspline is built as a subproject or if it is the main project
+set(MAIN_PROJECT OFF)
+if (CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+    set(MAIN_PROJECT ON)
+endif()
+
+option(TINYSPLINE_BUILD_EXAMPLES "Build TinySpline examples." ${MAIN_PROJECT})
+option(TINYSPLINE_BUILD_TESTS "Build TinySpline tests." ${MAIN_PROJECT})
+option(TINYSPLINE_BUILD_DOCS "Build TinySpline documentation." ${MAIN_PROJECT})
+option(TINYSPLINE_INSTALL "Install CMake targets during install step." ${MAIN_PROJECT})
 
 if(NOT DEFINED TINYSPLINE_OUTPUT_DIRECTORY)
 	set(TINYSPLINE_OUTPUT_DIRECTORY
