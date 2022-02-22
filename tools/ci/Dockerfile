@@ -11,11 +11,13 @@ RUN apt-get update &&                          \
         cmake                                  \
         curl                                   \
         default-jdk                            \
+        doxygen                                \
         dub                                    \
         file                                   \
         flex                                   \
         gcc-arm-linux-gnueabihf                \
         git                                    \
+        graphviz                               \
         libtool                                \
         lua5.1 liblua5.1-dev                   \
         lua5.2 liblua5.2-dev                   \
@@ -38,8 +40,8 @@ RUN apt-get update &&                          \
     python2 -m pip install setuptools wheel && \
     python3 -m pip install setuptools wheel && \
     wget -P /usr/local/src/swig \
-        http://prdownloads.sourceforge.net/swig/swig-4.0.1.tar.gz && \
-    tar -xf /usr/local/src/swig/swig-4.0.1.tar.gz \
+        http://prdownloads.sourceforge.net/swig/swig-4.0.2.tar.gz && \
+    tar -xf /usr/local/src/swig/swig-4.0.2.tar.gz \
         -C /usr/local/src/swig \
         --strip 1 && \
     cd /usr/local/src/swig && \
@@ -56,6 +58,11 @@ RUN apt-get update &&                          \
         ./configure && \
         make && \
         make install && \
+    git clone https://github.com/emscripten-core/emsdk.git /opt/emsdk && \
+    cd /opt/emsdk && \
+        ./emsdk install 2.0.20 && \
+        ./emsdk activate 2.0.20 && \
+        echo "source $(pwd)/emsdk_env.sh" >> $HOME/.bashrc && \
     wget -P /usr/local/src/python36 \
         https://www.python.org/ftp/python/3.6.12/Python-3.6.12.tar.xz && \
     tar -xf /usr/local/src/python36/Python-3.6.12.tar.xz \
@@ -156,34 +163,12 @@ RUN apt-get update &&                          \
             LDFLAGS=-Wl,-rpath=/opt/linux/ruby27/lib && \
         make && \
         make install && \
+    wget -P /usr/local/src/lua54 \
+        https://sourceforge.net/projects/luabinaries/files/5.4.2/Linux%20Libraries/lua-5.4.2_Linux54_64_lib.tar.gz && \
+    mkdir -p /opt/linux/lua54 && \
+    tar -xf /usr/local/src/lua54/lua-5.4.2_Linux54_64_lib.tar.gz \
+        -C /opt/linux/lua54 && \
     cd /usr/local/src && rm -rf ..?* .[!.]* *
-
-# Install macosx build tools (osxcross) and libraries (macports).
-ENV PATH /opt/osxcross/target/bin:${PATH}
-RUN export SDK_VERSION=10.13 &&                               \
-    export MACOSX_DEPLOYMENT_TARGET=${SDK_VERSION} &&         \
-    export UNATTENDED=1 &&                                    \
-    cd /opt &&                                                \
-    git clone https://github.com/tpoechtrager/osxcross.git && \
-    cd osxcross &&                                            \
-    git checkout 1b731164dfd56de2ff20b530ec70c7a88a7b6ea6 &&  \
-    wget -P tarballs https://github.com/phracker/MacOSX-SDKs/releases/download/${SDK_VERSION}/MacOSX${SDK_VERSION}.sdk.tar.xz && \
-    ./build.sh &&                                             \
-    osxcross-macports install                                 \
-        lua51                                                 \
-        lua52                                                 \
-        lua                                                   \
-        openjdk8                                              \
-        python27                                              \
-        python35                                              \
-        python36                                              \
-        python37                                              \
-        python38                                              \
-        python39                                              \
-        ruby24                                                \
-        ruby25                                                \
-        ruby26                                                \
-        ruby27
 
 # Install windows build tools (mingw) and libraries.
 RUN mkdir -p /opt/wincross/archives                && \
@@ -199,8 +184,11 @@ RUN mkdir -p /opt/wincross/archives                && \
     wget -O archives/lua52.zip https://sourceforge.net/projects/luabinaries/files/5.2.4/Windows%20Libraries/Dynamic/lua-5.2.4_Win64_dllw6_lib.zip && \
     unzip -d lua52 archives/lua52.zip              && \
     mkdir lua53                                    && \
-    wget -O archives/lua53.zip https://sourceforge.net/projects/luabinaries/files/5.3.5/Windows%20Libraries/Dynamic/lua-5.3.5_Win64_dllw6_lib.zip && \
+    wget -O archives/lua53.zip https://sourceforge.net/projects/luabinaries/files/5.3.6/Windows%20Libraries/Dynamic/lua-5.3.6_Win64_dllw6_lib.zip && \
     unzip -d lua53 archives/lua53.zip              && \
+    mkdir lua54                                    && \
+    wget -O archives/lua54.zip https://sourceforge.net/projects/luabinaries/files/5.4.2/Windows%20Libraries/Dynamic/lua-5.4.2_Win64_dllw6_lib.zip && \
+    unzip -d lua54 archives/lua54.zip              && \
     rm -rf archives
 
 # Run environment.

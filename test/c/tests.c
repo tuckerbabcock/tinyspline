@@ -1,5 +1,4 @@
-#include <stdio.h>
-#include "CuTest.h"
+#include <testutils.h>
 
 CuSuite* get_arr_fill_suite();
 CuSuite* get_free_suite();
@@ -13,9 +12,17 @@ CuSuite* get_to_beziers_suite();
 CuSuite* get_interpolation_suite();
 CuSuite* get_derive_suite();
 CuSuite* get_bisect_suite();
+CuSuite* get_save_load_suite();
+CuSuite* get_elevate_degree_suite();
+CuSuite* get_align_suite();
+CuSuite* get_tension_suite();
+CuSuite* get_morph_suite();
+CuSuite* get_rmf_suite();
+CuSuite* get_vector_suite();
 
 int main()
 {
+	int fails;
 	CuString *output = CuStringNew();
 	CuSuite* suite = CuSuiteNew();
 
@@ -31,14 +38,22 @@ int main()
 	CuSuiteAddSuite(suite, get_interpolation_suite());
 	CuSuiteAddSuite(suite, get_derive_suite());
 	CuSuiteAddSuite(suite, get_bisect_suite());
+	CuSuiteAddSuite(suite, get_save_load_suite());
+	CuSuiteAddSuite(suite, get_elevate_degree_suite());
+	CuSuiteAddSuite(suite, get_align_suite());
+	CuSuiteAddSuite(suite, get_tension_suite());
+	CuSuiteAddSuite(suite, get_morph_suite());
+	CuSuiteAddSuite(suite, get_rmf_suite());
+	CuSuiteAddSuite(suite, get_vector_suite());
 
 	CuSuiteRun(suite);
 	CuSuiteSummary(suite, output);
 	CuSuiteDetails(suite, output);
-	printf("%s\n", output->buffer);
+	printf("C Library:\n%s\n", output->buffer);
+	fails = suite->failCount;
 
 	CuStringDelete(output);
 	CuSuiteDelete(suite);
-	
-	return 0;
+
+	return fails? EXIT_FAILURE : EXIT_SUCCESS;
 }

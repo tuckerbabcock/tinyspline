@@ -4,20 +4,31 @@ set -e
 SCRIPT_DIR=$( cd "$(dirname "$0")"; pwd -P)
 
 ### Check build directories.
-LINUX_X86_64="${SCRIPT_DIR}/build.linux-x86_64"
+LINUX_X86_64="${SCRIPT_DIR}/build/linux64"
 if [ ! -d "${LINUX_X86_64}" ]; then
 	echo "Linux (x86_64) is missing.  Aborting."
 	exit 1
 fi
-MACOSX_X86_64="${SCRIPT_DIR}/build.macosx-x86_64"
+MACOSX_X86_64="${SCRIPT_DIR}/build/macosx64"
+mkdir -p ${MACOSX_X86_64} # TODO: Fix build pipeline
 if [ ! -d "${MACOSX_X86_64}" ]; then
 	echo "MacOSX (x86_64) is missing.  Aborting."
 	exit 1
 fi
-WINDOWS_X86_64="${SCRIPT_DIR}/build.windows-x86_64"
+WINDOWS_X86_64="${SCRIPT_DIR}/build/windows64"
 if [ ! -d "${WINDOWS_X86_64}" ]; then
 	echo "Windows (x86_64) is missing.  Aborting."
 	exit 1
+fi
+WASM="${SCRIPT_DIR}/build/wasm"
+if [ ! -d "${WASM}" ]; then
+	echo "WebAssembly is missing.  Aborting."
+	exit 1
+fi
+ACTIONS="${SCRIPT_DIR}/build/actions"
+if [ -d "${ACTIONS}" ]; then
+	echo "Found actions directory."
+	echo "Probably running in CI job."
 fi
 
 ### Prepare output directory.
@@ -25,22 +36,25 @@ OUTPUT="${SCRIPT_DIR}/tinyspline"
 mkdir -p "${OUTPUT}"
 
 ### Copy and merge files.
+# C/C++
+find "${LINUX_X86_64}" -name '*.deb' -print0 | \
+	xargs -0 -I{} cp {} "${OUTPUT}"
+
 # C#
 NUPKG_TMP_DIR="${SCRIPT_DIR}/nuget"
+if [ -d "${ACTIONS}" ]; then
+	find "${ACTIONS}" -name '*.nupkg' -print0 | \
+		xargs -0 -I{} unzip -d "${NUPKG_TMP_DIR}" -o {}
+fi
 find "${WINDOWS_X86_64}" -name '*.nupkg' -print0 | \
 	xargs -0 -I{} unzip -d "${NUPKG_TMP_DIR}" -o {}
 find "${MACOSX_X86_64}" -name '*.nupkg' -print0 | \
 	xargs -0 -I{} unzip -d "${NUPKG_TMP_DIR}" -o {}
 find "${LINUX_X86_64}" -name '*.nupkg' -print0 | \
 	xargs -0 -I{} unzip -d "${NUPKG_TMP_DIR}" -o {}
-# Remove 'lib' prefix from the native library of the Windows DLL.
-find  "${SCRIPT_DIR}/nuget/runtimes/" \
-	-name 'libtinyspline*.dll' \
-	-exec /bin/bash -c \
-		'DIRNAME=$( dirname "${0}" ) && \
-		 BASENAME=$( basename "${0}" ) && \
-		 mv "${0}" "${DIRNAME}/${BASENAME#lib}"' {} \;
-# Add 'lib' prefix to the native library of the Linux/OSX so file.
+# Fix file permissions of set by `dotnet pack'.
+find "${NUPKG_TMP_DIR}" -type f -exec chmod 644 -- {} +
+# Add 'lib' prefix to the native library of the Linux/OSX .so file.
 find  "${SCRIPT_DIR}/nuget/runtimes/" \
 	-name 'tinyspline*.so' \
 	-exec /bin/bash -c \
@@ -92,6 +106,9 @@ pushd "${JAVA_ZIP_TMP_DIR}"
 	zip -r "${OUTPUT}/tinyspline-java.zip" ./*
 popd
 
+# Javascript
+cp -a ${WASM}/*.tgz ${OUTPUT}
+
 # Lua
 LUAROCKS_TMP_DIR="${SCRIPT_DIR}/luarocks"
 LUAROCKS_PLATFORMS=( "${LINUX_X86_64}" "${MACOSX_X86_64}" "${WINDOWS_X86_64}" )
@@ -119,7 +136,8 @@ do
 		done
 		luas=$(find * -iname '*.lua' | sed 's/.*/"&",/g' \
 			| sed ':a;N;$!ba;s/\n/ /g' | sed '$s/,$//')
-		libs=$(find * -iname '*.so' | sed 's/.*/"&",/g' \
+		libs=$(find * -iname '*.so' -or -iname '*.dll' \
+			| sed 's/.*/"&",/g' \
 			| sed ':a;N;$!ba;s/\n/ /g' | sed '$s/,$//')
 		sed -i "s/${pkgn}${pkgv}/${pkgn}/g" ./*.rockspec
 		sed -i '/supported_platforms/,/}/d' ./*.rockspec
@@ -152,6 +170,8 @@ done
 find "${LINUX_X86_64}" -name '*.whl' -print0 | \
 	xargs -0 -I{} cp {} "${OUTPUT}"
 find "${MACOSX_X86_64}" -name '*.whl' -print0 | \
+	xargs -0 -I{} cp {} "${OUTPUT}"
+find "${WINDOWS_X86_64}" -name '*.whl' -print0 | \
 	xargs -0 -I{} cp {} "${OUTPUT}"
 
 # Ruby
